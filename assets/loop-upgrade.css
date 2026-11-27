@@ -168,3 +168,11 @@ html:not([data-tier="premium"]) .only-premium{display:none!important}
 .lu-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:1100;background:var(--g100);color:#fff;padding:12px 18px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:13px;transition:opacity .3s}
 .lu-toast.out{opacity:0}
 .lu-proto{left:16px;right:auto}
+
+/* Return-to-home bar */
+.lu-home{position:sticky;top:0;z-index:100;height:36px;background:#000;display:flex;align-items:center;padding:0 16px}
+.lu-home a{display:inline-flex;align-items:center;gap:8px;color:#fff;background:#000;border:1px solid #fff;padding:0 12px;height:26px;font-size:13px;font-weight:500;text-decoration:none}
+.lu-home a:hover{background:#fff;color:#000}
+.lu-home a:focus-visible{outline:2px solid #78a9ff;outline-offset:2px}
+.lu-home .lu-home-t{margin-left:14px;color:#c6c6c6;font-size:12px}
+.app{height:calc(100vh - 36px)}
