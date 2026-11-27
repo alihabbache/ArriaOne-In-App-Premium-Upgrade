@@ -1,6 +1,6 @@
 # ArriaOne: in-app upgrade prototypes
 
-> **These are prototypes, not a roadmap.** They are illustrative concepts built to start a conversation about in-app upgrade prompts in ArriaOne. Plans, prices and features are fictional. Source: [ArriaOne-In-App-Premium-Upgrade](https://github.com/alihabbache/ArriaOne-In-App-Premium-Upgrade). Nothing here is connected to a real product, tenant, licence service or sales system.
+> **These are prototypes.** They are illustrative concepts built to start a conversation about in-app upgrade prompts in ArriaOne. Plans, prices and features are fictional. Source: [ArriaOne-In-App-Premium-Upgrade](https://github.com/alihabbache/ArriaOne-In-App-Premium-Upgrade). Nothing here is connected to a real product, tenant, licence service or sales system.
 
 ## The problem these prototypes explore
 
@@ -61,7 +61,6 @@ No build step and no dependencies. Open `index.html` in a browser.
 
 ## What this is not
 
-- Not a roadmap item, commitment or delivery plan.
 - Not connected to real tenant, licence or entitlement data.
 - Not sending anything. Every upgrade, trial and unlock is simulated.
 - Not final design. The styling approximates the ArriaOne concept screens.

@@ -420,7 +420,7 @@
   function buildShell() {
     var bar = document.createElement('div');
     bar.className = 'au-home';
-    bar.innerHTML = '<span class="path"><b style="color:#fff">Prototype ' + cfg.num + ' of 3</b><span>' + esc(cfg.path) + (cfg.journey ? ' · Upgrade path: ' + esc(cfg.journey) : '') + '. Illustrative concept, not a committed roadmap.</span></span>' +
+    bar.innerHTML = '<span class="path"><b style="color:#fff">Prototype ' + cfg.num + ' of 3</b><span>' + esc(cfg.path) + (cfg.journey ? ' · Upgrade path: ' + esc(cfg.journey) : '') + '. Illustrative concept.</span></span>' +
       '<button type="button" class="au-reset" id="au-reset">Reset demo</button><a href="index.html"><svg width="14" height="14" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M14 26l1.4-1.4L7.8 17H28v-2H7.8l7.6-7.6L14 6 4 16z"/></svg>Go back to home</a>';
     var app = document.createElement('div');
     app.className = 'app';
