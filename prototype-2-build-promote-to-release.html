@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" data-tier="standard">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 2 of 5: Build, Promote to release | IBM DevOps Loop</title>
+<link rel="stylesheet" href="assets/loop-upgrade.css">
+<style>
+.app-main{background:#fff}
+.build-top{display:grid;grid-template-columns:1fr 300px;gap:0;min-height:100%}
+.left{padding:20px 24px}
+.right{background:#f7f8fa;border-left:1px solid var(--g20);padding:16px}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--g20);margin-bottom:16px}
+.tabs span{padding:8px 0;font-size:13px}.tabs .on{border-bottom:2px solid var(--blue60);color:var(--blue60)}
+.proj{border:1px solid var(--g20);border-radius:10px;margin-bottom:10px;background:#fff;overflow:hidden;transition:box-shadow .2s}
+.proj:hover{box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.proj-h{display:grid;grid-template-columns:24px 1.4fr 1fr 90px 90px 140px;gap:8px;align-items:center;padding:12px 14px;cursor:pointer;width:100%;background:none;border:0;text-align:left}
+.proj-h .chev{transition:transform .2s}
+.proj[data-open=true] .chev{transform:rotate(90deg)}
+.proj-h .nm{font-weight:600;color:var(--blue60)}
+.ok{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#0e6027}
+.ok:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green50)}
+.ptag{font-size:11px;background:var(--g10);border-radius:4px;padding:2px 8px;color:var(--g70)}
+.pl{display:none;padding:6px 18px 18px 46px;background:linear-gradient(#fafbfd,#fff)}
+.proj[data-open=true] .pl{display:block}
+.pl-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px;flex-wrap:wrap}
+.pl-bar h3{font-size:13px;font-weight:600}
+.rail{position:relative;display:flex;align-items:center;justify-content:space-between;padding:26px 8px 8px}
+.rail:before{content:"";position:absolute;left:30px;right:30px;top:50%;height:3px;background:var(--g20);transform:translateY(-8px)}
+.fill{position:absolute;left:30px;top:50%;height:3px;width:0;background:var(--green50);transform:translateY(-8px);transition:width .9s cubic-bezier(.4,0,.2,1)}
+.stage{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;width:90px;text-align:center}
+.node{width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid var(--g30);display:grid;place-items:center;font-size:14px;transition:all .3s}
+.stage.done .node{background:var(--green50);border-color:var(--green50);color:#fff}
+.stage.run .node{border-color:var(--blue60);box-shadow:0 0 0 6px rgba(15,98,254,.15)}
+.stage.gate .node{border-color:var(--purple60);color:var(--purple70);background:var(--purple10)}
+.stage.gate.stuck .node{animation:shake .5s}
+.stage.future{opacity:.55}
+@keyframes shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.gate-card{display:none;margin-top:16px;border-radius:12px;background:linear-gradient(135deg,#f6f2ff,#edf5ff);border:1px solid var(--purple20);padding:16px 18px;animation:slideDown .35s both}
+.gate-card.show{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.gate-card h4{margin:6px 0 4px;font-size:16px;font-weight:600;outline:none}
+.gate-card p{margin:0;color:var(--g70);font-size:13px;max-width:520px}
+.gate-card .acts{display:flex;gap:8px;flex-wrap:wrap}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.mini{margin-top:12px;display:flex;gap:6px;font-size:12px;color:var(--g70);flex-wrap:wrap}
+.mini span{background:#fff;border:1px dashed var(--purple60);border-radius:6px;padding:2px 8px;color:var(--purple70)}
+.act-h{font-size:14px;font-weight:600;margin-bottom:10px}
+.spark{height:70px;background:#fff;border:1px solid var(--g20);margin-bottom:14px;padding:4px}
+.spark svg{width:100%;height:100%}
+.cap{font-size:12px;color:var(--g70);margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){.fill,.node{transition:none}.stage.gate.stuck .node,.gate-card{animation:none}}
+@media (max-width:1100px){.build-top{grid-template-columns:1fr}.right{display:none}.proj-h{grid-template-columns:24px 1fr 90px}.proj-h>:nth-child(n+4){display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-hdr"><span class="brand">&#8734; DevOps Loop: Build</span><span class="grow"></span><span class="avatar" aria-label="Ali Habbache">AH</span></header>
+  <nav class="app-side" aria-label="Main">
+    <button class="nav-i" type="button" aria-current="page"><span class="dot"></span>Projects</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Current Activity</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Search</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Reporting</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>CodeStation</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Templates</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Teams</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Agents</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>System</button>
+  </nav>
+  <main class="app-main">
+    <div class="crumb-wrap"><div class="crumb">DevOps Loop | DevOps Build | Projects</div><h1 class="page-h">DevOps Build</h1></div>
+    <div class="build-top">
+      <div class="left">
+        <div class="tabs"><span class="on">Projects</span><span>My Activity</span></div>
+        <div id="projs"></div>
+        <p class="cap">Open a project and promote a green build to release.</p>
+      </div>
+      <aside class="right" aria-label="Activity">
+        <div class="act-h">Activity</div>
+        <div class="cap">Total source activity</div>
+        <div class="spark"><svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Commits over the last 8 days"><polyline fill="none" stroke="#0f62fe" stroke-width="1.5" points="0,36 14,34 28,30 42,32 56,20 70,24 84,12 100,16"/></svg></div>
+        <div class="cap">Build activity</div>
+        <div class="spark"><svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Builds over the last 8 days"><polyline fill="none" stroke="#24a148" stroke-width="1.5" points="0,30 14,28 28,22 42,26 56,14 70,16 84,8 100,10"/></svg></div>
+        <div class="cap">Daily test success rate</div>
+        <div class="spark"><svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Test success rate steady near 100 percent"><polyline fill="none" stroke="#8a3ffc" stroke-width="1.5" points="0,6 25,6 50,5 75,6 100,5"/></svg></div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script src="assets/loop-upgrade.js"></script>
+<script>
+(function(){
+  LoopUpgrade.init({ surface: 'build_pipeline', capability: 'Release orchestration with metrics-based release gates' });
+  var PROJECTS = [
+    {id:'backend', name:'backend', loop:'SampleLoop~LoopOne', build:'#42', when:'2 min ago'},
+    {id:'frontend', name:'frontend', loop:'SampleLoop~LoopOne', build:'#27', when:'1 hr ago'},
+    {id:'loopone', name:'LoopOne', loop:'SampleLoop~LoopOne', build:'#8', when:'yesterday'}
+  ];
+  var STAGES = ['Commit','Build','Test','Deploy to Dev','Release gate','Production'];
+  var DEF = {
+    trigger: 'build_promote_to_release',
+    title: 'Orchestrate releases with Premium',
+    lead: 'Your build passed every stage available on your plan. Release orchestration takes it from here to production.',
+    benefits: ['Orchestrate deployments and manage releases', 'Define and monitor metrics-based release gates', 'Generate audit-ready release readiness reports with one click']
+  };
+  var host = document.getElementById('projs');
+
+  function stageHtml(i, s){
+    var cls = 'stage' + (i === 4 ? ' gate' : '') + (i > 4 ? ' future' : '');
+    var icon = i === 4 ? '&#128274;' : (i === 5 ? '&#9679;' : '&#10003;');
+    if (i === 4 && LoopUpgrade.isGated() === false) { icon = '&#9679;'; }
+    return '<div class="' + cls + '" data-i="' + i + '"><div class="node" aria-hidden="true">' + icon + '</div><span>' + s + (i === 4 ? '<br><span class="tag-premium only-gated" style="margin-top:4px">Premium</span>' : '') + '</span></div>';
+  }
+  function row(p){
+    return '<div class="proj" data-open="false" data-id="' + p.id + '">' +
+      '<button class="proj-h" type="button" aria-expanded="false" aria-controls="pl-' + p.id + '"><span class="chev" aria-hidden="true">&#9656;</span><span>' + p.loop + '</span><span class="nm">' + p.name + '</span><span class="ok">Passed</span><span>' + p.build + '</span><span class="ptag">' + p.when + '</span></button>' +
+      '<div class="pl" id="pl-' + p.id + '"><div class="pl-bar"><h3>Release pipeline</h3><button class="btn btn-primary btn-sm promote" type="button">Promote to release</button></div>' +
+      '<div class="rail" role="img" aria-label="Pipeline: commit, build, test, deploy to dev, release gate, production"><div class="fill"></div>' + STAGES.map(function(s,i){ return stageHtml(i,s); }).join('') + '</div>' +
+      '<div class="mini only-gated"><span>Release calendar</span><span>Metrics-based gates</span><span>Readiness reports</span></div>' +
+      '<div class="gate-card" role="region" aria-label="Release orchestration is a Premium capability"></div></div></div>';
+  }
+  function render(){ host.innerHTML = PROJECTS.map(row).join(''); bind(); }
+
+  function bind(){
+    host.querySelectorAll('.proj').forEach(function(el){
+      var h = el.querySelector('.proj-h');
+      h.addEventListener('click', function(){
+        var o = el.getAttribute('data-open') !== 'true';
+        el.setAttribute('data-open', String(o)); h.setAttribute('aria-expanded', String(o));
+      });
+      el.querySelector('.promote').addEventListener('click', function(){ promote(el); });
+    });
+  }
+
+  function promote(el){
+    var btn = el.querySelector('.promote'), fill = el.querySelector('.fill'), st = el.querySelectorAll('.stage'), card = el.querySelector('.gate-card');
+    if (btn.disabled) { return; }
+    btn.disabled = true; card.classList.remove('show');
+    st.forEach(function(s){ s.classList.remove('done','run','stuck'); });
+    fill.style.width = '0';
+    LoopUpgrade.track('premium_entry_point_clicked', { trigger: DEF.trigger, project: el.getAttribute('data-id') });
+    var limit = LoopUpgrade.isGated() ? 4 : 6, i = 0;
+    var rail = el.querySelector('.rail'), span = rail.clientWidth - 60;
+    (function step(){
+      if (i > 0) { st[i-1].classList.remove('run'); st[i-1].classList.add('done'); }
+      if (i === limit) { finish(); return; }
+      st[i].classList.add('run');
+      fill.style.width = (span * (i / 5)) + 'px';
+      i++; setTimeout(step, 650);
+    })();
+    function finish(){
+      if (!LoopUpgrade.isGated()) { fill.style.width = span + 'px'; btn.disabled = false; btn.textContent = 'Released to production'; LoopUpgrade.toast('Release promoted to production.'); return; }
+      fill.style.width = (span * 0.8) + 'px';
+      st[4].classList.add('gate','stuck');
+      card.innerHTML = '<div><span class="tag-premium">' + LoopUpgrade.diamond + 'Premium</span><h4 tabindex="-1" id="gt-' + el.getAttribute('data-id') + '">Your build is ready. The release gate needs Premium.</h4>' +
+        '<p>Build ' + el.querySelector('.proj-h span:nth-child(5)').textContent + ' passed Commit, Build, Test and Deploy to Dev. Add Release to define metrics-based gates and orchestrate the push to production.</p></div>' +
+        '<div class="acts"><button class="btn btn-primary" type="button" data-a="c">Contact sales</button><a class="btn btn-outline" data-a="p" href="' + LoopUpgrade.pricing + '" target="_blank" rel="noopener noreferrer">View pricing<span class="sr-only"> (opens in a new tab)</span></a><button class="btn btn-ghost" type="button" data-a="m">Compare plans</button></div>';
+      card.classList.add('show');
+      card.querySelector('h4').focus();
+      LoopUpgrade.track('prompt_viewed', { trigger: DEF.trigger, format: 'inline_gate_card' });
+      card.querySelector('[data-a=c]').addEventListener('click', function(){ LoopUpgrade.track('prompt_cta_clicked', { cta: 'contact_sales', trigger: DEF.trigger }); LoopUpgrade.openContact(DEF); });
+      card.querySelector('[data-a=p]').addEventListener('click', function(){ LoopUpgrade.track('pricing_link_clicked', { trigger: DEF.trigger }); });
+      card.querySelector('[data-a=m]').addEventListener('click', function(e){ LoopUpgrade.track('prompt_cta_clicked', { cta: 'compare_plans', trigger: DEF.trigger }); LoopUpgrade.openModal(DEF); });
+      btn.disabled = false;
+    }
+  }
+
+  render();
+  LoopUpgrade.onTierChange(render);
+})();
+</script>
+</body>
+</html>

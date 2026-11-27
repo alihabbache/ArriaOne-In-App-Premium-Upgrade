@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" data-tier="standard">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 3 of 3: Configuration screen | IBM DevOps Loop</title>
+<link rel="stylesheet" href="../assets/loop-upgrade.css">
+<style>
+.cfg{max-width:760px}
+.cfg .row-a{margin-left:auto;display:flex;gap:8px;align-items:center}
+.cfg input:disabled{cursor:not-allowed}
+.sw-h{display:flex;align-items:center;gap:8px}
+.lockbtn{background:none;border:0;color:var(--purple70);cursor:pointer;font-size:13px;text-decoration:underline;padding:0}
+.saved{color:#0e6027;font-size:13px;margin-left:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-hdr">
+    <span class="brand">&#8734; DevOps Loop</span><span class="grow"></span>
+    <button class="chip" type="button">Loop Genie</button>
+    <span class="avatar" aria-label="Ali Habbache">AH</span>
+  </header>
+  <nav class="app-side" aria-label="Main">
+    <div class="tenant"><i aria-hidden="true">S</i><strong>SampleLoop</strong></div>
+    <button class="nav-i static" type="button"><span class="dot"></span>Home</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Dashboards</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Plugins</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Wiki</button>
+    <button class="nav-i" type="button" aria-current="page"><span class="dot"></span>Settings</button>
+    <button class="nav-i sub static" type="button">General</button>
+    <button class="nav-i sub" type="button" aria-current="page" style="background:var(--g90);border-left-color:#fff">Insights and reporting</button>
+    <button class="nav-i sub static" type="button">Members</button>
+  </nav>
+  <main class="app-main">
+    <div class="crumb-wrap"><div class="crumb">DevOps Loop &gt; SampleLoop &gt; Settings</div><h1 class="page-h">Insights and reporting</h1></div>
+    <div class="pad"><div class="card cfg"><h3>LoopOne: measurement options</h3><div class="body">
+
+      <div class="switch">
+        <input type="checkbox" id="sw-kpi" checked aria-labelledby="l-kpi">
+        <div><div class="t" id="l-kpi">Lead time and cycle time KPIs</div><div class="d">Show lead time and cycle time on the Loop dashboard.</div></div>
+      </div>
+      <div class="switch">
+        <input type="checkbox" id="sw-flow" checked aria-labelledby="l-flow">
+        <div><div class="t" id="l-flow">Issue flow rate</div><div class="d">Track created and outstanding issues per week.</div></div>
+      </div>
+
+      <div class="switch" id="row-dora">
+        <input type="checkbox" id="sw-dora" aria-labelledby="l-dora d-dora">
+        <div><div class="sw-h"><span class="t" id="l-dora">DORA metrics</span><span class="tag-premium only-gated">Premium</span></div>
+          <div class="d" id="d-dora">Deployment frequency, lead time for changes, change failure rate and time to restore service.</div>
+          <div class="only-gated"><button type="button" class="lockbtn" id="why-dora">Why is this unavailable?</button></div></div>
+      </div>
+      <div class="switch" id="row-risk">
+        <input type="checkbox" id="sw-risk" aria-labelledby="l-risk d-risk">
+        <div><div class="sw-h"><span class="t" id="l-risk">AI delivery-risk prediction</span><span class="tag-premium only-gated">Premium</span></div>
+          <div class="d" id="d-risk">Predict delivery risk with AI analytics and flag changes likely to slip a release.</div>
+          <div class="only-gated"><button type="button" class="lockbtn" id="why-risk">Why is this unavailable?</button></div></div>
+      </div>
+
+      <div style="margin-top:16px;display:flex;align-items:center"><button class="btn btn-primary" type="button" id="save">Save changes</button><span class="saved" id="saved" role="status"></span></div>
+    </div></div></div>
+  </main>
+</div>
+
+<script src="../assets/loop-upgrade.js"></script>
+<script>
+(function(){
+  LoopUpgrade.init({ surface: 'settings_screen', capability: 'DORA metrics and delivery-risk insights' });
+  var BEN = [
+    'Comprehensive insights and DORA metrics for every Loop',
+    'AI analytics that predict delivery risk',
+    'Link business and delivery stakeholders around delivery value'
+  ];
+  var DORA = { trigger: 'config_dora_toggle', title: 'Turn on DORA metrics with Premium', lead: 'This option is not available on your plan. Premium adds Measure so you can track DORA metrics for this Loop.', benefits: BEN };
+  var RISK = { trigger: 'config_risk_toggle', title: 'Predict delivery risk with Premium', lead: 'AI delivery-risk prediction is a Premium capability. It works alongside DORA metrics in Measure.', benefits: BEN };
+
+  var dora = document.getElementById('sw-dora'), risk = document.getElementById('sw-risk');
+  function sync(){
+    var g = LoopUpgrade.isGated();
+    [dora, risk].forEach(function(i){ i.disabled = g; i.checked = !g; i.closest('.switch').classList.toggle('off', g); });
+    document.getElementById('saved').textContent = '';
+  }
+  function open(def, anchor){
+    LoopUpgrade.track('disabled_option_clicked', { trigger: def.trigger });
+    LoopUpgrade.openPopover(anchor, def);
+  }
+  // Disabled inputs swallow clicks, so the whole row is the hit target.
+  [['row-dora', DORA, 'why-dora'], ['row-risk', RISK, 'why-risk']].forEach(function(r){
+    document.getElementById(r[0]).addEventListener('click', function(e){
+      if (!LoopUpgrade.isGated() || e.target.closest('.lockbtn')) { return; }
+      open(r[1], document.getElementById(r[0]).querySelector('input'));
+    });
+    document.getElementById(r[2]).addEventListener('click', function(e){ open(r[1], e.currentTarget); });
+  });
+  document.getElementById('save').addEventListener('click', function(){ document.getElementById('saved').textContent = 'Settings saved.'; });
+  sync(); LoopUpgrade.onTierChange(sync);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-tier="standard">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 4 of 5: Deploy, Release calendar | IBM DevOps Loop</title>
+<link rel="stylesheet" href="assets/loop-upgrade.css">
+<style>
+.app-hdr{background:#0062af}
+.app-side{background:#262626}
+.app-main{background:#f4f6f9}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:20px 24px 0}
+.panel{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.panel h2{font-size:15px;font-weight:600;margin-bottom:10px}
+.tiles{border-radius:8px;overflow:hidden}
+.cal-wrap{margin:16px 24px 0}
+.cal-h{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.cal-h h2{margin-right:auto;font-size:18px;font-weight:400}
+.sw{display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.sw input{position:absolute;opacity:0}
+.sw .tr{width:40px;height:22px;border-radius:11px;background:var(--g50);position:relative;transition:background .2s}
+.sw .tr:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw input:checked+.tr{background:var(--purple60)}
+.sw input:checked+.tr:after{transform:translateX(18px)}
+.sw input:focus-visible+.tr{outline:2px solid var(--blue60);outline-offset:2px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--g20);border:1px solid var(--g20);border-radius:12px;overflow:hidden}
+.cal .dow{background:#fff;font-size:12px;font-weight:600;padding:8px 10px;color:var(--g70)}
+.day{background:#fff;min-height:96px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;font-size:12px;position:relative}
+.day .n{color:var(--g70)}
+.day.today .n{background:var(--blue60);color:#fff;border-radius:10px;width:22px;text-align:center}
+.ev{border-radius:6px;padding:3px 8px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev.real{background:#d0e2ff;color:#0043ce}
+.ev.ok{background:#c3ecd0;color:#0e6027}
+.ghost{display:none;background:repeating-linear-gradient(135deg,#f6f2ff 0 8px,#ece0ff 8px 16px);border:1.5px dashed var(--purple60);color:var(--purple70);cursor:pointer;text-align:left;font:inherit;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;animation:gin .5s both}
+.show-ghost .ghost{display:block}
+.ghost:hover{background:#e8daff}
+.ghost:focus-visible{outline:2px solid var(--blue60)}
+.ghost .gl{display:inline-block;margin-right:4px}
+@keyframes gin{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+.gate-pill{display:none;font-size:11px;border-radius:999px;background:#fff;border:1px solid #f1c21b;color:#684e00;padding:1px 6px;width:fit-content}
+.show-ghost .gate-pill{display:inline-block}
+.hint{font-size:12px;color:var(--g70);margin-top:8px}
+/* wizard */
+.wz{display:grid;grid-template-columns:200px 1fr;gap:24px}
+.wz ol{margin:0;padding:0;list-style:none;display:grid;gap:12px;align-content:start}
+.wz li{display:flex;align-items:center;gap:10px;font-size:13px}
+.wz li i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--purple20);color:var(--purple70);font-style:normal;font-weight:600;font-size:12px}
+.wz li.cur{font-weight:600}.wz li.cur i{background:var(--purple60);color:#fff}
+.wz .pv{border:1px solid var(--g20);border-radius:12px;padding:16px;background:#fafafa}
+.wz .env{display:flex;align-items:center;gap:10px;margin:10px 0}
+.wz .env div{padding:8px 12px;border-radius:8px;background:#fff;border:1px solid var(--g20);font-size:12px;font-weight:600}
+.wz .env div.g{border-color:#f1c21b;background:#fcf4d6}
+.wz .env div.p{border-color:var(--purple60);color:var(--purple70)}
+.wz .env span{color:var(--g50)}
+@media (prefers-reduced-motion:reduce){.ghost{animation:none}}
+@media (max-width:900px){.wz{grid-template-columns:1fr}.cal{font-size:11px}.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-hdr deploy"><span class="brand">&#8734; DevOps Loop: Deploy</span><span class="grow"></span><span>Ali Habbache</span></header>
+  <nav class="app-side alt" aria-label="Main">
+    <button class="nav-i static" type="button"><span class="dot"></span>Dashboard</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Components</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Applications</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Processes</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Resources</button>
+    <button class="nav-i" type="button" aria-current="page" style="background:#0062af"><span class="dot"></span>Calendar</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Work Items</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Reports</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Secret Stores</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Settings</button>
+  </nav>
+  <main class="app-main">
+    <div class="crumb-wrap"><div class="crumb">Dashboard</div><h1 class="page-h">Calendar</h1></div>
+
+    <div class="stats">
+      <section class="panel" aria-label="Deployment health"><h2>Deployment health</h2><div class="tiles" style="display:grid;grid-template-columns:repeat(3,1fr)"><div class="t-blue" style="padding:14px;text-align:center;font-size:12px">Executions<b style="display:block;font-size:24px">3</b></div><div class="t-green" style="padding:14px;text-align:center;font-size:12px">Successful<b style="display:block;font-size:24px">3</b></div><div class="t-pink" style="padding:14px;text-align:center;font-size:12px">Failed<b style="display:block;font-size:24px">0</b></div></div></section>
+      <section class="panel" aria-label="Agent health"><h2>Agent health</h2><div style="display:flex;justify-content:space-around;text-align:center;font-size:12px"><div>Licensed<b style="display:block;font-size:24px">1</b></div><div>Online<b style="display:block;font-size:24px">1</b></div><div>Offline<b style="display:block;font-size:24px">0</b></div></div></section>
+      <section class="panel" aria-label="Server details"><h2>Server details</h2><div style="display:flex;justify-content:space-around;text-align:center;font-size:12px"><div>Applications<b style="display:block;font-size:24px">3</b></div><div>Components<b style="display:block;font-size:24px">9</b></div></div></section>
+    </div>
+
+    <section class="cal-wrap" aria-labelledby="ch">
+      <div class="cal-h"><h2 id="ch">December 2026</h2>
+        <label class="sw"><input type="checkbox" id="sw-rel"><span class="tr" aria-hidden="true"></span>Show release plan<span class="tag-premium only-gated">Premium</span></label>
+        <button class="btn btn-outline btn-sm" type="button">Today</button></div>
+      <div class="cal" id="cal" role="grid" aria-label="Deployment calendar"></div>
+      <p class="hint" id="hint"></p>
+    </section>
+  </main>
+</div>
+
+<script src="assets/loop-upgrade.js"></script>
+<script>
+(function(){
+  LoopUpgrade.init({ surface: 'deploy_calendar', capability: 'Release calendar and release orchestration' });
+  var DEF = {
+    trigger: 'deploy_release_calendar',
+    title: 'Plan releases with Premium',
+    lead: 'Your deployments already run here. The release calendar adds planned releases, linked deliverables and metrics-based release gates.',
+    benefits: ['View upcoming releases with links to associated deliverables', 'Define and monitor metrics-based release gates', 'Orchestrate deployments and manage releases']
+  };
+  var DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  // Dec 2026 starts on Tuesday. Day numbers 1..31, 1 leading blank.
+  var REAL = {2:'backend v1.4', 9:'frontend v2.1', 16:'LoopOne v0.9'};
+  var GHOST = {7:{n:'Release 3.2', g:'Gate: tests ≥ 98%'}, 14:{n:'Release 3.3', g:'Gate: failure rate ≤ 5%'}, 21:{n:'Release 3.4 (planned)', g:'Gate: lead time ≤ 3d'}, 28:{n:'Year-end hotfix window', g:'Gate: risk ≤ medium'}};
+  var cal = document.getElementById('cal'), sw = document.getElementById('sw-rel'), hint = document.getElementById('hint');
+
+  function build(){
+    var h = DOW.map(function(d){ return '<div class="dow" role="columnheader">' + d + '</div>'; }).join('') + '<div class="day" role="gridcell" aria-hidden="true" style="background:#fafafa"></div>';
+    for (var d = 1; d <= 31; d++) {
+      var ev = REAL[d] ? '<span class="ev real">' + REAL[d] + '</span>' : '';
+      if (d === 1) { ev = '<span class="ev ok">backend v1.3</span>'; }
+      var gh = GHOST[d] ? '<button type="button" class="ghost" data-d="' + d + '"><span class="gl" aria-hidden="true">&#128274;</span>' + GHOST[d].n + '</button><span class="gate-pill">' + GHOST[d].g + '</span>' : '';
+      h += '<div class="day' + (d === 4 ? ' today' : '') + '" role="gridcell"><span class="n">' + d + '</span>' + ev + gh + '</div>';
+    }
+    cal.innerHTML = h;
+    cal.querySelectorAll('.ghost').forEach(function(b){ b.addEventListener('click', function(){ sheet(b.getAttribute('data-d'), b); }); });
+  }
+  function apply(){
+    var g = LoopUpgrade.isGated();
+    cal.classList.toggle('show-ghost', sw.checked);
+    hint.textContent = sw.checked ? (g ? 'Dashed items are a preview of planned releases. Select one to continue on Premium.' : 'Showing planned releases and gates.') : 'Turn on “Show release plan” to see planned releases and gates.';
+  }
+  sw.addEventListener('change', function(){
+    if (sw.checked && LoopUpgrade.isGated()) { LoopUpgrade.track('premium_entry_point_clicked', { trigger: DEF.trigger, via: 'toggle' }); }
+    apply();
+  });
+
+  function sheet(d, anchor){
+    if (!LoopUpgrade.isGated()) { LoopUpgrade.toast('Opening ' + GHOST[d].n + ' in Release orchestration.'); return; }
+    LoopUpgrade.track('ghost_release_clicked', { trigger: DEF.trigger, release: GHOST[d].n });
+    var o = {};
+    for (var k in DEF) { o[k] = DEF[k]; }
+    o.title = 'Orchestrate ' + GHOST[d].n + ' with Premium';
+    o.preview = '<div class="wz"><ol aria-label="Release orchestration steps"><li class="cur"><i>1</i>Plan</li><li><i>2</i>Set gates</li><li><i>3</i>Deploy</li><li><i>4</i>Readiness report</li></ol>' +
+      '<div class="pv"><strong>' + GHOST[d].n + '</strong><div class="env"><div>Dev</div><span aria-hidden="true">&rarr;</span><div class="g">Gate: ' + GHOST[d].g.replace('Gate: ','') + '</div><span aria-hidden="true">&rarr;</span><div>Staging</div><span aria-hidden="true">&rarr;</span><div class="p">Production</div></div>' +
+      '<span style="font-size:12px;color:var(--g70)">Preview of what orchestration looks like on Premium.</span></div></div>';
+    LoopUpgrade.openSheet(o);
+  }
+
+  build(); apply();
+  LoopUpgrade.onTierChange(function(){ sw.checked = false; apply(); });
+})();
+</script>
+</body>
+</html>

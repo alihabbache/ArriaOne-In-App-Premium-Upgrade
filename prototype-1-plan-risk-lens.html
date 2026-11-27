@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-tier="standard">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 1 of 5: Plan, Risk lens | IBM DevOps Loop</title>
+<link rel="stylesheet" href="assets/loop-upgrade.css">
+<style>
+.app-main{background:#f2f4f8;padding-bottom:120px}
+.hero{padding:28px 32px 24px;background:linear-gradient(115deg,#dfeaff 0%,#efe6ff 55%,#fff 100%);display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.hero h1{margin:0;font-size:28px;font-weight:300}
+.hero p{margin:0;font-style:italic;color:var(--g70);max-width:440px}
+.sheet{margin:20px 32px;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(15,98,254,.06)}
+.sheet-h{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--g20);flex-wrap:wrap}
+.sheet-h h2{font-size:16px;font-weight:600;margin-right:auto}
+.seg{display:inline-flex;border:1px solid var(--g30);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:6px 14px;cursor:pointer;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--g100);color:#fff}
+.lens{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--purple60);background:#fff;color:var(--purple70);border-radius:999px;padding:7px 14px 7px 12px;cursor:pointer;font-weight:600;font-size:13px;transition:all .25s}
+.lens:hover{background:var(--purple10)}
+.lens[aria-pressed=true]{background:linear-gradient(90deg,#8a3ffc,#0f62fe);color:#fff;border-color:transparent}
+.gantt-wrap{position:relative;padding:8px 20px 20px;overflow:hidden}
+.g-head,.g-row{display:grid;grid-template-columns:200px 1fr;align-items:center}
+.g-lbl{font-size:13px;padding:10px 8px 10px 0}
+.g-track{position:relative;height:44px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),#eceef2 calc(10% - 1px),#eceef2 10%)}
+.g-track:not(.hdr)::after{content:"";position:absolute;left:4.3%;top:0;bottom:0;border-left:2px dashed #da1e28;opacity:.45}
+.g-track.hdr{height:30px;display:grid;grid-template-columns:repeat(10,1fr);font-size:11px;color:var(--g70);background:none}
+.g-track.hdr span{padding-left:6px;border-left:1px solid #eceef2}
+.bar{position:absolute;top:9px;height:26px;border-radius:13px;background:#cfe0ff;transition:background .4s,box-shadow .4s}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#0f62fe,#4589ff);border-radius:13px;transition:background .4s}
+.bar.lo{background:#c3ecd0}.bar.lo i{background:#24a148}
+.bar.md{background:#fbe9a8}.bar.md i{background:#f1c21b}
+.bar.hi{background:#ffd0d3}.bar.hi i{background:#da1e28}
+.bar.tease{background:repeating-linear-gradient(135deg,#efe6ff 0 8px,#e0d0ff 8px 16px);box-shadow:0 0 0 2px var(--purple60)}
+.bar.tease i{background:linear-gradient(90deg,#8a3ffc,#a56eff)}
+.rk{position:absolute;right:-6px;top:-10px;background:#fff;border:1px solid var(--g30);border-radius:999px;font-size:11px;font-weight:600;padding:1px 8px;white-space:nowrap;animation:pop .35s both}
+.rk.blur{filter:blur(4px);user-select:none}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.beam{position:absolute;top:0;bottom:0;width:140px;left:200px;background:linear-gradient(90deg,transparent,rgba(138,63,252,.4),transparent);pointer-events:none;animation:beam 1.2s ease-in-out forwards}
+@keyframes beam{from{left:200px}to{left:calc(100% - 140px)}}
+.risks{padding:0 20px 20px;display:grid;gap:8px}
+.risk-i{display:flex;gap:12px;align-items:center;font-size:13px;padding:10px 12px;border-radius:8px;background:#fff7f7;border:1px solid #ffd7d9}
+.risk-i b{min-width:48px;color:#a2191f}
+.legend{display:flex;gap:16px;padding:0 20px 12px;font-size:12px;color:var(--g70)}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
+.backdrop{position:fixed;inset:0;z-index:790}
+.spot{position:fixed;z-index:800;border-radius:14px;box-shadow:0 0 0 9999px rgba(22,22,22,.62),0 0 0 3px var(--purple60);pointer-events:none}
+.coach{position:fixed;z-index:810;left:50%;bottom:28px;transform:translateX(-50%);width:min(580px,92vw);background:#fff;border-radius:14px;padding:20px 22px;box-shadow:0 16px 48px rgba(0,0,0,.4);animation:coachIn .35s both}
+@keyframes coachIn{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}
+.coach h2{font-size:20px;font-weight:400;margin:10px 0 6px;outline:none}
+.coach p{color:var(--g70);margin:0 0 10px}
+.coach ul{margin:0 0 14px;padding-left:18px}
+.coach .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (prefers-reduced-motion:reduce){.beam,.coach,.rk{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-hdr">
+    <span class="brand">&#8734; DevOps Loop: Plan SampleLoop/LoopO</span><span class="grow"></span>
+    <button class="chip" type="button">Plan AI</button>
+    <span class="avatar" aria-label="Ali Habbache">AH</span>
+  </header>
+  <nav class="app-side" aria-label="Main">
+    <div class="tenant"><i aria-hidden="true" style="background:#ee5396;color:#fff">SA</i><strong>SampleLoop</strong></div>
+    <button class="nav-i static" type="button"><span class="dot"></span>Home</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Insights</button>
+    <button class="nav-i sub static" type="button">Dashboards</button>
+    <button class="nav-i sub static" type="button">Capacity Planning</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Application Items</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Agile</button>
+    <button class="nav-i sub static" type="button">Projects</button>
+    <button class="nav-i sub static" type="button">Releases</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Project Boards</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Test Management</button>
+    <button class="nav-i" type="button" aria-current="page"><span class="dot"></span>Gantt</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Timelines</button>
+    <button class="nav-i static" type="button"><span class="dot"></span>Queries</button>
+  </nav>
+  <main class="app-main">
+    <section class="hero">
+      <h1>Hi Ali Habbache!</h1>
+      <p>DevOps Plan optimises your workflow effortlessly, tailored to your preferences.</p>
+    </section>
+
+    <section class="sheet" aria-labelledby="gh">
+      <div class="sheet-h">
+        <h2 id="gh">Gantt: Q4 delivery plan</h2>
+        <div class="seg" role="group" aria-label="Zoom"><button type="button" aria-pressed="false">Day</button><button type="button" aria-pressed="true">Week</button><button type="button" aria-pressed="false">Month</button></div>
+        <button class="lens" id="lens" type="button" aria-pressed="false"><span aria-hidden="true">&#10022;</span>Risk lens<span class="tag-premium only-gated">Premium</span></button>
+      </div>
+      <div class="gantt-wrap" id="gantt"></div>
+      <div class="legend" id="legend" hidden><span style="--c:#24a148">Low risk</span><span style="--c:#f1c21b">Watch</span><span style="--c:#da1e28">Likely to slip</span></div>
+      <div class="risks" id="risks" aria-live="polite"></div>
+    </section>
+  </main>
+</div>
+
+<script src="assets/loop-upgrade.js"></script>
+<script>
+(function(){
+  LoopUpgrade.init({ surface: 'plan_gantt', capability: 'AI delivery-risk analytics' });
+  var WEEKS = ['24 Nov','1 Dec','8 Dec','15 Dec','22 Dec','29 Dec','5 Jan','12 Jan','19 Jan','26 Jan'];
+  var ITEMS = [
+    {n:'Checkout redesign',s:0,l:4,p:80,r:18,w:'On track: 2 open defects, owner at 70% capacity'},
+    {n:'Payments API v2',s:1,l:5,p:45,r:72,w:'Depends on Auth migration; 9 open issues, velocity down 30%'},
+    {n:'Auth migration',s:2,l:3,p:30,r:81,w:'One item blocked for 6 days; 2 reviewers unavailable'},
+    {n:'Search relevance',s:4,l:4,p:10,r:44,w:'Scope grew by 6 items since planning'},
+    {n:'Mobile onboarding',s:5,l:4,p:0,r:27,w:'Not started; team capacity available'},
+    {n:'Audit logging',s:6,l:3,p:0,r:62,w:'Shares an owner with Payments API v2'}
+  ];
+  var DEF = {
+    trigger: 'plan_risk_lens',
+    title: 'Predict delivery risk with Premium',
+    lead: 'Risk lens scores every work item on your plan for the chance it slips, using AI analytics on your delivery data.',
+    benefits: ['Predict delivery risk with AI analytics', 'Comprehensive insights and DORA metrics', 'Link business and delivery stakeholders around value and risk']
+  };
+  var lensOn = false, scanning = false, spot = null;
+  var wrap = document.getElementById('gantt'), risks = document.getElementById('risks'), lens = document.getElementById('lens'), legend = document.getElementById('legend');
+
+  function render(){
+    var g = LoopUpgrade.isGated();
+    var head = '<div class="g-head"><div class="g-lbl"><strong>Work item</strong></div><div class="g-track hdr">' + WEEKS.map(function(w){ return '<span>' + w + '</span>'; }).join('') + '</div></div>';
+    var rows = ITEMS.map(function(it){
+      var cls = 'bar', badge = '';
+      if (lensOn && !scanning) {
+        if (g) { cls += ' tease'; badge = '<span class="rk blur" aria-hidden="true">88%</span>'; }
+        else { cls += it.r >= 60 ? ' hi' : (it.r >= 35 ? ' md' : ' lo'); badge = '<span class="rk">' + it.r + '% risk</span>'; }
+      }
+      return '<div class="g-row"><div class="g-lbl">' + it.n + '</div><div class="g-track"><div class="' + cls + '" style="left:' + it.s*10 + '%;width:' + it.l*10 + '%"><i style="width:' + it.p + '%"></i>' + badge + '</div></div></div>';
+    }).join('');
+    wrap.innerHTML = head + rows + (scanning ? '<div class="beam" aria-hidden="true"></div>' : '');
+    lens.setAttribute('aria-pressed', String(lensOn));
+    legend.hidden = !(lensOn && !g);
+    var sorted = ITEMS.slice().sort(function(a,b){ return b.r - a.r; }).slice(0,3);
+    risks.innerHTML = (lensOn && !g) ? '<strong style="font-size:13px">Top risks to this plan</strong>' + sorted.map(function(it){ return '<div class="risk-i"><b>' + it.r + '%</b><span><strong>' + it.n + '.</strong> ' + it.w + '</span></div>'; }).join('') : '';
+  }
+
+  function closeSpot(silent){
+    if (!spot) { return; }
+    spot.forEach(function(e){ e.remove(); }); spot = null;
+    document.removeEventListener('keydown', onEsc, true);
+    if (!silent) { LoopUpgrade.track('prompt_dismissed', { how: 'not_now' }); lensOn = false; render(); lens.focus(); }
+  }
+  function onEsc(e){ if (e.key === 'Escape' && !document.getElementById('lu-scrim-el')) { closeSpot(); } }
+
+  function showSpot(){
+    var r = wrap.getBoundingClientRect(), pad = 6;
+    var bd = document.createElement('div'); bd.className = 'backdrop'; bd.addEventListener('click', function(){ closeSpot(); });
+    var sp = document.createElement('div'); sp.className = 'spot';
+    sp.style.cssText = 'top:' + (r.top - pad) + 'px;left:' + (r.left - pad) + 'px;width:' + (r.width + pad*2) + 'px;height:' + (r.height + pad*2) + 'px';
+    var c = document.createElement('div'); c.className = 'coach'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-labelledby', 'coach-t');
+    c.innerHTML = '<span class="tag-premium">' + LoopUpgrade.diamond + 'Premium</span><h2 id="coach-t" tabindex="-1">Plan AI can see delivery risk before your team does</h2>' +
+      '<p>Risk lens flagged <strong>5 of 6 work items</strong> in this plan. The risk scores are available on Premium.</p><ul>' + DEF.benefits.map(function(b){ return '<li>' + b + '</li>'; }).join('') + '</ul>' +
+      '<div class="row"><button type="button" class="btn btn-primary" data-a="contact">Contact sales</button>' +
+      '<a class="btn btn-outline" data-a="pricing" href="' + LoopUpgrade.pricing + '" target="_blank" rel="noopener noreferrer">View pricing<span class="sr-only"> (opens in a new tab)</span></a>' +
+      '<button type="button" class="btn btn-ghost" data-a="later" style="margin-left:auto">Not now</button></div>';
+    document.body.appendChild(bd); document.body.appendChild(sp); document.body.appendChild(c);
+    spot = [bd, sp, c];
+    document.addEventListener('keydown', onEsc, true);
+    c.querySelector('#coach-t').focus();
+    LoopUpgrade.track('prompt_viewed', { trigger: DEF.trigger, format: 'spotlight' });
+    c.querySelector('[data-a=contact]').addEventListener('click', function(){
+      closeSpot(true);
+      LoopUpgrade.track('prompt_cta_clicked', { cta: 'contact_sales', trigger: DEF.trigger });
+      LoopUpgrade.openContact(DEF);
+    });
+    c.querySelector('[data-a=pricing]').addEventListener('click', function(){ LoopUpgrade.track('pricing_link_clicked', { trigger: DEF.trigger }); });
+    c.querySelector('[data-a=later]').addEventListener('click', function(){ closeSpot(); });
+  }
+
+  lens.addEventListener('click', function(){
+    if (!LoopUpgrade.isGated()) { lensOn = !lensOn; render(); LoopUpgrade.track('risk_lens_toggled', { on: lensOn }); return; }
+    if (scanning) { return; }
+    if (lensOn) { closeSpot(true); lensOn = false; render(); return; }
+    LoopUpgrade.track('premium_entry_point_clicked', { trigger: DEF.trigger });
+    lensOn = true; scanning = true; render();
+    setTimeout(function(){ scanning = false; render(); showSpot(); }, 1300);
+  });
+
+  LoopUpgrade.onTierChange(function(){ closeSpot(true); lensOn = false; scanning = false; render(); });
+  render();
+})();
+</script>
+</body>
+</html>
