@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArriaOne prototype 2: Policy-as-code (Basic to Champion)</title>
+<link rel="stylesheet" href="assets/arria-upgrade.css">
+<style>
+.pol{display:grid;gap:0}
+.pol .it{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.pol .it:last-child{border:0}
+.pol .it input{width:36px;height:20px;margin-top:2px}
+.pol .t{font-weight:600}.pol .d{color:var(--mut);font-size:12.5px}
+.pol .it.off .t{color:#8d8d8d}
+.pol .it.new{background:var(--green-l)}
+
+/* upgrade journey: usage wall */
+#au-chip{display:none}
+.jr-tier{font-size:11px;font-weight:600;padding:2px 10px;border-radius:12px;background:#393939;color:#fff;white-space:nowrap}
+.jr-tier[data-tier=champion]{background:var(--champ-b);color:#3a2400}
+.jr-quota{display:flex;align-items:center;gap:8px;font-size:11px;color:#c6c6c6;white-space:nowrap}
+.jr-quota .trk{width:96px;height:6px;background:#393939;display:block}
+.jr-quota .trk i{display:block;height:100%;background:var(--amber)}
+.jr-quota.full .trk i,.jr-quota.over .trk i{background:#ff8389}
+.jr-quota.full b,.jr-quota.over b{color:#ff8389}
+.jr-quota.pro .trk i{background:#42be65}
+.jr-quota b{color:#fff;font-weight:600}
+.jr-reset{position:fixed;left:16px;bottom:16px;z-index:930;background:rgba(255,255,255,.92);color:var(--mut);border:1px solid #c6c6c6;padding:6px 10px;font-size:11px;opacity:.75}
+.jr-reset:hover{opacity:1;background:#fff;color:var(--ink)}
+.jr-add{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.jr-add .au-f{flex:1;min-width:260px;margin:0}
+.jr-big{margin:10px 0 4px}
+.jr-big .trk{display:block;height:8px;background:#e0e0e0}
+.jr-big .trk i{display:block;height:100%;background:#da1e28}
+.jr-big p{font-size:12px;color:var(--mut);margin-top:4px}
+.jr-hint{font-size:12px;color:var(--mut);margin-top:6px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+</style>
+</head>
+<body>
+<script src="assets/arria-upgrade.js"></script>
+<script>
+(function () {
+  var KEY = 'arria.p2.journey', LIMIT = 10, tab = 'Policies', draft = 'Require CODEOWNERS approval', err = '', fresh_id = null;
+  function fresh() {
+    return {
+      tier: 'basic', grace: false, banner: true,
+      policies: [
+        ['Require signed commits on main', 'Block merges that include unsigned commits.', 1],
+        ['Block secrets and card data in diffs', 'Scan every pull request for keys and PAN patterns.', 1],
+        ['Require two reviewers for payment code', 'Applies to checkout-backend and payments-risk.', 1],
+        ['Enforce license allow-list', 'Fail checks when a dependency is not on the approved list.', 1],
+        ['Require a linked work item on every PR', 'Branch names must contain a PAY work item key.', 1],
+        ['Block force-push to protected branches', 'Applies to main and release branches.', 1],
+        ['Require passing contract tests before merge', 'Refund and capture webhooks must pass their contract specs.', 1],
+        ['Enforce conventional commit messages', 'Reject commits that do not follow the team format.', 1],
+        ['Scan container base images for CVEs', 'Fail the check on critical vulnerabilities.', 1]
+      ]
+    };
+  }
+  var P = fresh();
+  try { var saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (saved && saved.policies) { P = saved; } } catch (e) { /* ignore */ }
+  function save() { try { sessionStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* ignore */ } }
+  function used() { return P.policies.filter(function (p) { return p[2]; }).length; }
+  function pct() { return Math.round(used() / LIMIT * 100); }
+  var prs = [['#321', '3DS2 challenge flow', 'PAY-151', 'checkout-backend', 'run', 'Running', 'LK', '5 h'], ['#319', 'Idempotency keys for refund webhook', 'PAY-148', 'checkout-backend', 'bad', 'Failed', 'OS', '12 min'], ['#318', 'Apple Pay button and token handling', 'PAY-142', 'checkout-frontend', 'ok', 'Passed', 'PN', 'merged · 5 d'], ['#315', 'Redact PAN fields in structured logs', 'PAY-158', 'checkout-backend', 'ok', 'Passed', 'OS', 'merged · 6 d'], ['#312', 'Retry soft declines with backoff', 'PAY-139', 'checkout-backend', 'warn', 'Flaky', 'TR', 'merged · 7 d']];
+
+  /* ---------- dialog helper (uses the shared dialog classes) ---------- */
+  var dlg = null, ret = null, onDismiss = null;
+  function closeDlg() {
+    if (!dlg) { return; }
+    dlg.remove(); dlg = null; onDismiss = null;
+    document.removeEventListener('keydown', key, true);
+    if (ret && document.body.contains(ret)) { ret.focus(); }
+  }
+  function dismissDlg() { var f = onDismiss; closeDlg(); if (f) { f(); } }
+  function key(e) {
+    if (!dlg) { return; }
+    if (e.key === 'Escape') { e.preventDefault(); dismissDlg(); return; }
+    if (e.key !== 'Tab') { return; }
+    var f = dlg.querySelectorAll('a[href],button:not([disabled]),input,select,textarea'); if (!f.length) { return; }
+    var a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  }
+  function openDlg(html, dismiss) {
+    closeDlg(); ret = document.activeElement; onDismiss = dismiss;
+    var s = document.createElement('div');
+    s.className = 'au-scrim modal';
+    s.innerHTML = '<div class="au-dlg champion" role="dialog" aria-modal="true" aria-labelledby="jr-title" aria-describedby="jr-lead">' + html + '</div>';
+    document.body.appendChild(s); dlg = s;
+    s.addEventListener('mousedown', function (e) { if (e.target === s) { dismissDlg(); } });
+    s.querySelector('.au-x').addEventListener('click', dismissDlg);
+    document.addEventListener('keydown', key, true);
+    s.querySelector('#jr-title').focus();
+    return s;
+  }
+
+  /* ---------- usage wall ---------- */
+  function wall(au, name, run) {
+    au.track('prompt_viewed', { trigger: 'policy_limit_reached', format: 'modal', journey: 'usage_wall', used: used() });
+    var graceUsed = P.grace;
+    var html = '<div class="au-head"><div>' + au.tierTag('champion') + '<h2 id="jr-title" class="au-title" tabindex="-1">You have reached the Basic policy limit</h2></div><button type="button" class="au-x" aria-label="Close"><svg width="20" height="20" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M24 9.4L22.6 8 16 14.6 9.4 8 8 9.4l6.6 6.6L8 22.6 9.4 24l6.6-6.6 6.6 6.6 1.4-1.4-6.6-6.6z"/></svg></button></div>' +
+      '<div class="au-body"><div class="au-path" aria-label="Upgrade path">' + au.tierTag('basic') + '<span class="arrow" aria-hidden="true">&rarr;</span>' + au.tierTag('champion') + '</div>' +
+      '<p id="jr-lead" class="au-lead" style="margin-top:10px">The Basic tier includes <b>' + LIMIT + ' active policies</b> and all ' + LIMIT + ' are in use, so <b>' + au.esc(name) + '</b> cannot be added yet.</p>' +
+      '<div class="jr-big"><span class="trk" role="progressbar" aria-label="Active policies used" aria-valuemin="0" aria-valuemax="' + LIMIT + '" aria-valuenow="' + used() + '"><i style="width:100%"></i></span><p>' + used() + ' / ' + LIMIT + ' active policies used (' + pct() + '%)</p></div>' +
+      '<ul class="au-ben"><li>Unlimited active policies, with no cap to plan around</li><li>Signed-commit enforcement on every protected branch</li><li>A policy history that shows who changed which rule, and when</li></ul>' +
+      '<div class="au-callout"><b>Not ready to upgrade?</b><ul><li>A one-time grace pass lets you finish this policy now.</li><li>You will be 1 policy over the Basic limit until you upgrade or turn a policy off.</li></ul></div></div>' +
+      '<div class="au-foot"><button type="button" class="btn btn-up champion" data-act="up">Upgrade to Champion (1-Click)</button>' +
+      '<button type="button" class="btn btn-outline" data-act="grace"' + (graceUsed ? ' disabled aria-describedby="jr-grace-note"' : '') + '>Use 1-Time Grace Pass</button>' +
+      '<span class="sp"></span><button type="button" class="btn btn-ghost" data-act="later">Cancel</button>' +
+      (graceUsed ? '<p id="jr-grace-note" class="au-note" style="flex-basis:100%">Your grace pass has already been used in this workspace.</p>' : '') + '</div>';
+    var d = openDlg(html, function () { au.track('prompt_dismissed', { how: 'dismiss', trigger: 'policy_limit_reached' }); });
+    d.querySelector('[data-act=up]').addEventListener('click', function () {
+      au.track('prompt_cta_clicked', { cta: 'upgrade_one_click', trigger: 'policy_limit_reached' });
+      au.track('upgrade_completed', { from: 'basic', to: 'champion', trigger: 'policy_limit_reached' });
+      P.tier = 'champion'; closeDlg(); run(); save(); au.rerender();
+      au.toast('Upgraded to Champion. Policy cap removed and "' + name + '" added.');
+    });
+    d.querySelector('[data-act=grace]').addEventListener('click', function () {
+      if (P.grace) { return; }
+      au.track('prompt_cta_clicked', { cta: 'use_grace_pass', trigger: 'policy_limit_reached' });
+      P.grace = true; P.banner = true; closeDlg(); run(); save(); au.rerender();
+      au.toast('Grace pass used. "' + name + '" added.');
+    });
+    d.querySelector('[data-act=later]').addEventListener('click', function () { au.track('prompt_dismissed', { how: 'cancel', trigger: 'policy_limit_reached' }); closeDlg(); });
+  }
+
+  /* validate, then add. Gate the action when the Basic cap is full. */
+  function addPolicy(au) {
+    var name = draft.replace(/^\s+|\s+$/g, '');
+    if (!name) { err = 'Enter a policy name.'; return au.rerender(); }
+    var dup = P.policies.some(function (p) { return p[0].toLowerCase() === name.toLowerCase(); });
+    if (dup) { err = 'A policy with this name already exists.'; return au.rerender(); }
+    err = '';
+    function run() {
+      P.policies.push([name, 'Added from the Policies tab. Validated with no conflicts.', 1]); fresh_id = name; draft = 'Block merges with failing SAST scan'; save();
+    }
+    if (P.tier === 'champion' || used() < LIMIT) {
+      run(); au.track('policy_added', { used: used() }); au.rerender();
+      au.toast('Policy validated and added. ' + used() + (P.tier === 'champion' ? ' active policies.' : ' / ' + LIMIT + ' active policies used.'));
+    } else {
+      au.track('limit_hit', { used: used(), limit: LIMIT });
+      wall(au, name, run);
+    }
+  }
+
+  /* ---------- chrome: tier badge, quota meter, floating reset ---------- */
+  var hooked = false;
+  function chrome(au) {
+    var chip = document.getElementById('au-chip');
+    var b = document.getElementById('jr-tier');
+    if (!b && chip) { b = document.createElement('span'); b.id = 'jr-tier'; b.className = 'jr-tier'; chip.parentNode.insertBefore(b, chip); }
+    if (b) { b.setAttribute('data-tier', P.tier); b.textContent = P.tier === 'champion' ? 'Champion tier' : 'Basic tier'; }
+    var q = document.getElementById('jr-quota');
+    if (!q && chip) { q = document.createElement('span'); q.id = 'jr-quota'; q.className = 'jr-quota'; chip.parentNode.insertBefore(q, b || chip); }
+    if (q) {
+      var u = used(), p = pct();
+      if (P.tier === 'champion') {
+        q.className = 'jr-quota pro';
+        q.innerHTML = '<span>' + u + ' active policies</span><span class="trk" role="progressbar" aria-label="Policy quota" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i style="width:100%"></i></span><b>Unlimited</b>';
+      } else {
+        q.className = 'jr-quota' + (u > LIMIT ? ' over' : u === LIMIT ? ' full' : '');
+        q.innerHTML = '<span>' + u + ' / ' + LIMIT + ' Active Policies Used</span><span class="trk" role="progressbar" aria-label="Active policies used" aria-valuemin="0" aria-valuemax="' + LIMIT + '" aria-valuenow="' + Math.min(u, LIMIT) + '"><i style="width:' + Math.min(p, 100) + '%"></i></span><b>' + p + '%</b>';
+      }
+    }
+    if (!document.getElementById('jr-reset')) {
+      var r = document.createElement('button');
+      r.type = 'button'; r.id = 'jr-reset'; r.className = 'jr-reset'; r.textContent = 'Reset Demo State';
+      r.addEventListener('click', function () { resetDemo(au, true); });
+      document.body.appendChild(r);
+    }
+    var hr = document.getElementById('au-reset');
+    if (hr && !hooked) { hooked = true; hr.addEventListener('click', function () { resetDemo(au, false); }); }
+  }
+  function resetDemo(au, say) {
+    P = fresh(); tab = 'Policies'; draft = 'Require CODEOWNERS approval'; err = ''; fresh_id = null; save(); closeDlg(); au.close();
+    au.rerender();
+    if (say) { au.toast('Demo reset: Basic tier, 9 / 10 policies used.'); }
+  }
+
+  window.AU.init({
+    id: 'control', num: 2, path: 'Basic to Champion · Control · Policy-as-code', journey: 'Usage wall', nav: 'Control', start: 'basic',
+    feature: { id: 'ctl-policy', min: 'champion', label: 'policy-as-code and signed-commit enforcement' },
+    render: function (main, au) {
+      chrome(au);
+      var over = P.tier === 'basic' && used() > LIMIT;
+      var h = '<div class="crumb"><a href="#">Payments Platform</a> / Checkout &rsaquo; Control</div>' +
+        '<div class="ph"><div><h1>' + au.ico('Control') + 'Control</h1><p>Git repositories &middot; pull requests are linked to work items automatically from the branch name</p></div><div class="acts"><button class="btn btn-primary" data-x="repo">+ Repository</button></div></div>' +
+        '<div class="tabs" role="tablist">' + ['Pull requests', 'Repositories', 'Activity', 'Policies'].map(function (t) { return '<button class="tab" role="tab" data-tab="' + t + '" aria-selected="' + (t === tab) + '">' + t + '</button>'; }).join('') + '</div>';
+      if (over && P.banner) {
+          h += '<div class="notice champion" role="status"><div><b>Grace pass in use.</b> You have ' + used() + ' active policies on a Basic limit of ' + LIMIT + '. Upgrade to Champion to remove the cap, or turn a policy off.<div class="acts"><button class="btn btn-sm btn-up champion" data-act="upgrade">Upgrade to Champion</button></div></div><button class="x" data-act="hidebanner" aria-label="Dismiss reminder">&times;</button></div>';
+        }
+      if (tab === 'Pull requests') {
+        h += '<table class="tbl"><thead><tr><th>PR</th><th>Title</th><th>Work item</th><th>Repo</th><th>Checks</th><th>Author</th><th>Updated</th></tr></thead><tbody>' +
+          prs.map(function (p) { return '<tr class="click" data-pr="' + p[0] + '"><td class="mono">' + p[0] + '</td><td>' + p[1] + '</td><td class="id">' + p[2] + '</td><td class="mono">' + p[3] + '</td><td><span class="st ' + p[4] + '">' + p[5] + '</span></td><td><span class="av">' + p[6] + '</span></td><td>' + p[7] + '</td></tr>'; }).join('') + '</tbody></table>' +
+          '<p class="sample">Tip: select a pull request to see its merge requirements. Open Policies to add a policy.</p>';
+      } else if (tab === 'Policies') {
+        var list = '<div class="pol">' + P.policies.map(function (p, i) {
+          return '<div class="it' + (p[2] ? '' : ' off') + (p[0] === fresh_id ? ' new' : '') + '"><input type="checkbox" role="switch" data-sw="' + i + '" ' + (p[2] ? 'checked' : '') + ' aria-label="' + au.esc(p[0]) + '"><div><div class="t">' + au.esc(p[0]) + '</div><div class="d">' + au.esc(p[1]) + '</div></div></div>';
+        }).join('') + '</div>';
+        var add = '<div class="card" style="margin-bottom:12px"><h3>Add a policy</h3><div class="pad"><div class="jr-add"><div class="au-f"><label for="jr-name">Policy name</label><input id="jr-name" value="' + au.esc(draft) + '"' + (err ? ' aria-invalid="true" aria-describedby="jr-err"' : '') + '>' + (err ? '<div class="au-err" id="jr-err">' + err + '</div>' : '') + '</div><button class="btn btn-primary" data-act="add">Validate and add policy</button></div>' +
+          '<p class="jr-hint">' + (P.tier === 'champion' ? 'Champion has no policy cap.' : used() < LIMIT ? 'Your Basic tier allows ' + (LIMIT - used()) + ' more active ' + (LIMIT - used() === 1 ? 'policy' : 'policies') + '.' : 'Your Basic tier has no active policies left.') + '</p></div></div>';
+        h += add + '<div class="card"><h3>Merge policies for checkout-backend</h3><div class="pad">' + list + '</div></div>';
+      } else {
+        h += '<div class="card"><div class="pad" style="color:#525252">The ' + tab + ' view is not part of this prototype. Open Policies to see the policy quota.</div></div>';
+      }
+      main.innerHTML = h;
+      var nm = main.querySelector('#jr-name');
+      if (nm) {
+        nm.addEventListener('input', function () { draft = nm.value; });
+        nm.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); draft = nm.value; addPolicy(au); } });
+      }
+      main.onchange = function (e) {
+        var sw = e.target.closest('[data-sw]'); if (!sw) { return; }
+        var i = +sw.getAttribute('data-sw'), p = P.policies[i];
+        if (sw.checked && P.tier === 'basic' && used() >= LIMIT) {
+          sw.checked = false; au.track('limit_hit', { used: used(), limit: LIMIT, action: 'turn_on' });
+          wall(au, p[0], function () { p[2] = 1; save(); });
+          return;
+        }
+        p[2] = sw.checked ? 1 : 0; fresh_id = null; save(); au.track('policy_toggled', { used: used() }); au.rerender();
+      };
+      main.onclick = function (e) {
+        var t = e.target.closest('[data-tab]'); if (t) { tab = t.getAttribute('data-tab'); au.track('capability_clicked', { trigger: 'tab_' + tab }); return au.rerender(); }
+        var pr = e.target.closest('[data-pr]');
+        if (pr) { au.track('capability_clicked', { trigger: 'pr_' + pr.getAttribute('data-pr') }); au.toast('Your ' + used() + ' active policies apply to ' + pr.getAttribute('data-pr') + '.'); return; }
+        if (e.target.closest('[data-x]')) { au.toast('Prototype: not part of this concept.'); return; }
+        var a = e.target.closest('[data-act]'); if (!a) { return; }
+        var act = a.getAttribute('data-act');
+        if (act === 'add') { var f = main.querySelector('#jr-name'); if (f) { draft = f.value; } addPolicy(au); }
+        else if (act === 'hidebanner') { P.banner = false; save(); au.rerender(); }
+        else if (act === 'upgrade') {
+          au.track('prompt_cta_clicked', { cta: 'upgrade_one_click', trigger: 'grace_banner' });
+          au.track('upgrade_completed', { from: 'basic', to: 'champion', trigger: 'grace_banner' });
+          P.tier = 'champion'; save(); au.rerender(); au.toast('Upgraded to Champion. Policy cap removed.');
+        }
+      };
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArriaOne plans: Basic, Hero and Champion</title>
+<link rel="stylesheet" href="assets/arria-upgrade.css">
+<style>
+body{background:#fff}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 24px 72px}
+h1{font-size:34px;font-weight:300;margin-bottom:6px}
+.lead{color:var(--mut);max-width:680px;margin-bottom:28px;font-size:15px}
+.tiers{display:grid;grid-template-columns:240px repeat(3,1fr);gap:0;position:sticky;top:36px;z-index:20;background:#fff;border-bottom:2px solid var(--line)}
+.tiers>div{padding:14px 12px}
+.tcard{border-left:1px solid var(--line)}
+.tcard h2{font-size:18px;margin-bottom:2px}
+.tcard .p{font-size:20px;font-weight:300;margin:6px 0 2px}
+.tcard .p small{font-size:11px;color:var(--mut)}
+.tcard .s{font-size:12px;color:var(--mut);min-height:32px;margin-bottom:10px}
+.tcard.hero{background:var(--hero-l);border-top:4px solid var(--hero)}
+.tcard.champion{background:var(--champ-l);border-top:4px solid var(--champ-b)}
+.tcard.basic{border-top:4px solid #8d8d8d}
+.tcard .btn{width:100%;justify-content:center}
+.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}
+.cmp th,.cmp td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cmp td{text-align:center;border-left:1px solid var(--line)}
+.cmp th[scope=row]{font-weight:400;width:240px}
+.cmp tr.cap th{background:#f4f4f4;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:#393939}
+.cmp td.hero{background:#fbf8ff}.cmp td.champion{background:#fffbf0}
+.cmp .no{color:#a8a8a8}
+.try{margin-top:8px;font-size:11px}
+.paths{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:40px}
+.paths .card{padding:16px}
+.paths h3{font-size:15px;margin-bottom:6px;border:0;padding:0}
+.paths p{font-size:13px;color:var(--mut)}
+.note{font-size:12px;color:var(--mut);margin-top:16px}
+@media (max-width:900px){.tiers{grid-template-columns:repeat(3,1fr);position:static}.tiers>div:first-child{display:none}.paths{grid-template-columns:1fr}.cmp th[scope=row]{width:auto}}
+</style>
+</head>
+<body>
+<div class="au-home"><span class="path"><b style="color:#fff">ArriaOne</b><span>Plans page for the in-app upgrade prototypes. Fictional plans and prices.</span></span><a href="index.html">Go back to home</a></div>
+<div class="wrap">
+  <h1>Pick the plan that fits how your team ships</h1>
+  <p class="lead">Basic gets a team shipping. Hero adds planning, speed and visibility. Champion adds enforcement, safe rollouts and audit evidence. Every plan includes all nine capabilities, and plans differ in how deep each one goes.</p>
+
+  <div class="tiers" role="group" aria-label="Plans">
+    <div></div>
+    <div class="tcard basic"><h2>Basic</h2><div class="p">USD 19 <small>per user per month</small></div><div class="s">Everything a team needs to plan, code and ship.</div><button class="btn btn-outline" type="button" data-pick="basic">Start with Basic</button></div>
+    <div class="tcard hero"><h2>Hero</h2><div class="p">USD 49 <small>per user per month</small></div><div class="s">Faster, more predictable delivery for growing teams.</div><button class="btn btn-up" type="button" data-pick="hero">Contact sales</button></div>
+    <div class="tcard champion"><h2>Champion</h2><div class="p">Contact sales</div><div class="s">Governance and safe production releases at scale.</div><button class="btn btn-up champion" type="button" data-pick="champion">Contact sales</button></div>
+  </div>
+  <div id="table"></div>
+
+  <div class="paths" aria-label="Upgrade paths">
+    <div class="card"><h3>Basic to Hero</h3><p>Sprint forecast, change impact analysis and prebuilt dev containers. <a href="prototype-1-plan-sprint-forecast.html">Plan</a> &middot; <a href="prototype-2-architect-change-impact.html">Architect</a> &middot; <a href="prototype-3-code-prebuilt-containers.html">Code</a></p></div>
+    <div class="card"><h3>Basic to Champion</h3><p>Policy-as-code and failure root cause with Arria Pilot. <a href="prototype-4-control-policy-as-code.html">Control</a> &middot; <a href="prototype-5-build-failure-root-cause.html">Build</a></p></div>
+    <div class="card"><h3>Hero to Champion</h3><p>Flaky test quarantine, evidence packs and canary rollouts. <a href="prototype-6-test-flaky-quarantine.html">Test</a> &middot; <a href="prototype-7-release-evidence-pack.html">Release</a> &middot; <a href="prototype-8-deploy-canary-rollout.html">Deploy</a></p></div>
+  </div>
+  <p class="note">All plans, prices and features on this page are fictional and exist only for the ArriaOne in-app upgrade prototypes.</p>
+</div>
+<script src="assets/arria-upgrade.js"></script>
+<script>
+(function () {
+  var AU = window.AU, tiers = AU.order, last = '';
+  var check = '<svg width="18" height="18" viewBox="0 0 32 32" fill="#198038" aria-hidden="true"><path d="M13 24L4 15l1.4-1.4L13 21.2 26.6 7.6 28 9z"/></svg><span class="sr-only">Included</span>';
+  var h = '<table class="cmp"><colgroup><col style="width:240px"><col><col><col></colgroup><caption class="sr-only">Feature comparison by plan</caption><thead class="sr-only"><tr><th scope="col">Feature</th><th scope="col">Basic</th><th scope="col">Hero</th><th scope="col">Champion</th></tr></thead><tbody>';
+  AU.features.forEach(function (f) {
+    if (f.cap !== last) { h += '<tr class="cap"><th scope="rowgroup" colspan="4">' + f.cap + '</th></tr>'; last = f.cap; }
+    h += '<tr><th scope="row">' + AU.esc(f.name) + '</th>' + tiers.map(function (t) {
+      var v = AU.value(f, t);
+      return '<td class="' + t + '">' + (v === true ? check : (v === false ? '<span class="no" aria-hidden="true">&ndash;</span><span class="sr-only">Not included</span>' : AU.esc(v))) + '</td>';
+    }).join('') + '</tr>';
+  });
+  document.getElementById('table').innerHTML = h + '</tbody></table>';
+  document.querySelector('.tiers').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pick]'); if (!b) { return; }
+    if (b.getAttribute('data-pick') === 'basic') { return; }
+    var t = AU.names[b.getAttribute('data-pick')];
+    var a = document.createElement('div'); a.className = 'au-toast'; a.setAttribute('role', 'status'); a.textContent = 'Prototype: the contact form for ' + t + ' opens from inside the app prototypes.'; document.body.appendChild(a);
+    setTimeout(function () { a.classList.add('out'); }, 2800); setTimeout(function () { a.remove(); }, 3200);
+  });
+})();
+</script>
+</body>
+</html>

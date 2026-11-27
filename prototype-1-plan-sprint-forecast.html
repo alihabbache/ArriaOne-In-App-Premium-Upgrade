@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArriaOne prototype 1: Sprint forecast (Basic to Hero)</title>
+<link rel="stylesheet" href="assets/arria-upgrade.css">
+<style>
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.col{background:#e8e8e8;padding:8px;min-height:360px}
+.col h3{font-size:12px;font-weight:600;display:flex;justify-content:space-between;padding:4px 4px 8px}
+.wi{background:#fff;border-left:3px solid #4589ff;padding:8px 10px;margin-bottom:8px;font-size:12.5px}
+.wi.d{border-left-color:var(--amber)}
+.wi .k{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--mut)}
+.wi .m{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11px;color:var(--mut)}
+.wi .m .av{margin-left:auto}
+.bar{display:flex;gap:2px;margin:6px 0 2px}.bar i{flex:1;height:3px;background:#dde1e6}.bar i.f{background:#2152ff}
+
+/* upgrade journey: milestone and momentum */
+#au-chip{display:none}
+.jr-tier{font-size:11px;font-weight:600;padding:2px 10px;border-radius:12px;border:1px solid #6f6f6f;color:#c6c6c6;white-space:nowrap}
+.jr-tier[data-tier=hero]{background:var(--hero);border-color:var(--hero);color:#fff}
+.jr-reset{position:fixed;left:16px;bottom:16px;z-index:930;background:rgba(255,255,255,.92);color:var(--mut);border:1px solid #c6c6c6;padding:6px 10px;font-size:11px;opacity:.75}
+.jr-reset:hover{opacity:1;background:#fff;color:var(--ink)}
+.jr-bar{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.jr-bar .sp{flex:1}
+.jr-hero{margin-top:16px;border:1px solid var(--hero-b);border-top:3px solid var(--hero);background:#fff}
+.jr-hero>h3{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:12px 16px;border-bottom:1px solid var(--hero-b);background:var(--hero-l)}
+.jr-hero .in{padding:16px;display:grid;gap:12px}
+.jr-win{text-align:center;padding:2px 0 8px}
+.jr-win svg{width:44px;height:44px;fill:var(--green)}
+.jr-win p{font-size:15px;margin-top:6px}
+.jr-win p small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+</style>
+</head>
+<body>
+<script src="assets/arria-upgrade.js"></script>
+<script>
+(function () {
+  var KEY = 'arria.p1.journey', tab = 'Board';
+  function fresh() { return { trial: false, generated: false, finalized: false }; }
+  var S = fresh();
+  try { var saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (saved) { S = saved; } } catch (e) { /* ignore */ }
+  function save() { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
+
+  var cols = [
+    ['Backlog', [['PAY-163', 'Story', 'Configurable fraud score threshold', 'Plan', '3 pts', 'AH', 1], ['PAY-161', 'Story', 'Checkout latency budget alerts', 'Plan', '2 pts', 'TR', 1], ['DL-4821', 'Defect', 'Checkout timeout on payment confirmation', 'Plan', '3 pts', 'AH', 1, 1]]],
+    ['In progress', [['PAY-151', 'Story', '3-D Secure v2 challenge flow', 'Control', '8 pts', 'LK', 3], ['PAY-155', 'Story', 'Currency rounding for zero-decimal currencies', 'Code', '2 pts', 'JM', 2], ['PAY-160', 'Story', 'Saved cards UI refresh', 'Architect', '5 pts', 'PN', 2], ['PAY-157', 'Story', 'Buy-now-pay-later sandbox integration', 'Code', '8 pts', 'LK', 2]]],
+    ['In verification', [['PAY-139', 'Story', 'Retry logic for soft card declines', 'Test', '3 pts', 'TR', 5], ['PAY-148', 'Story', 'Refund webhook idempotency', 'Build', '3 pts', 'OS', 4], ['PAY-158', 'Story', 'PCI log redaction for card fields', 'Release', '5 pts', 'OS', 6]]],
+    ['Shipped', [['PAY-142', 'Story', 'Apple Pay support in checkout', 'Deploy', '5 pts', 'PN', 7], ['PAY-133', 'Story', 'Split payments for marketplace sellers', 'Deploy', '8 pts', 'JM', 8], ['PAY-130', 'Story', 'Localised receipt emails', 'Deploy', '3 pts', 'PN', 8]]]
+  ];
+  function card(c) {
+    var b = ''; for (var i = 0; i < 8; i++) { b += '<i class="' + (i < c[6] ? 'f' : '') + '"></i>'; }
+    return '<div class="wi' + (c[7] ? ' d' : '') + '"><span class="k">' + c[0] + ' &middot; ' + c[1] + '</span><div>' + c[2] + '</div><div class="bar" aria-hidden="true">' + b + '</div><div class="m"><span>' + c[3] + '</span><span>' + c[4] + '</span><span class="av">' + c[5] + '</span></div></div>';
+  }
+  function forecast() {
+    return '<div class="row c4"><div class="stat"><small>Committed</small><b>38 pts</b></div><div class="stat"><small>Forecast to finish</small><b>31 pts</b></div><div class="stat"><small>Likely to spill over</small><b style="color:#da1e28">2 items</b></div><div class="stat"><small>Team capacity used</small><b>112%</b></div></div>' +
+      '<div class="row c2" style="margin-top:12px;grid-template-columns:2fr 1fr"><div class="card"><h3>Sprint 42 burndown and forecast</h3><div class="pad"><svg viewBox="0 0 480 150" width="100%" height="150" role="img" aria-label="Burndown chart: forecast ends 7 points above zero"><line x1="20" y1="20" x2="460" y2="130" stroke="#c6c6c6" stroke-dasharray="4 4"/><polyline fill="none" stroke="#2152ff" stroke-width="3" points="20,20 90,34 160,40 230,62"/><polyline fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="2 5" points="230,62 300,78 380,92 460,104"/><text x="400" y="96" font-size="11" fill="#5b21b6">forecast</text></svg><p class="sample">Sample data for illustration.</p></div></div>' +
+      '<div class="card"><h3>Items at risk</h3><div class="pad" style="font-size:13px"><p><b>PAY-157</b> BNPL sandbox, 8 pts</p><p style="margin-top:8px"><b>PAY-151</b> 3-D Secure v2, 8 pts</p><p class="sample">Suggested: move PAY-157 to Sprint 43.</p></div></div></div>';
+  }
+
+  /* Hero preview: multi-sprint velocity and capacity balancing (sample data) */
+  function heroPreview() {
+    var vel = [['38', 29, 0], ['39', 33, 0], ['40', 27, 0], ['41', 31, 0], ['42', 31, 1], ['43', 34, 1], ['44', 36, 1], ['45', 35, 1]];
+    var svg = vel.map(function (v, i) {
+      var h = v[1] * 3, x = 24 + i * 56;
+      return '<rect x="' + x + '" y="' + (130 - h) + '" width="36" height="' + h + '" fill="' + (v[2] ? '#7c3aed' : '#2152ff') + '"' + (v[2] ? ' fill-opacity=".55"' : '') + '/>' +
+        '<text x="' + (x + 18) + '" y="' + (126 - h) + '" text-anchor="middle" font-size="10" fill="#525252">' + v[1] + '</text>' +
+        '<text x="' + (x + 18) + '" y="146" text-anchor="middle" font-size="10" fill="#525252">S' + v[0] + '</text>';
+    }).join('');
+    var rows = [['LK', 16, 11, 8], ['OS', 8, 8, 8], ['AH', 6, 7, 6], ['TR', 5, 5, 5], ['PN', 3, 3, 3]];
+    function pct(a, c) { return Math.round(a / c * 100); }
+    var tbl = rows.map(function (r) {
+      var p = pct(r[1], r[2]);
+      return '<tr><td><span class="av">' + r[0] + '</span></td><td>' + r[1] + ' pts</td><td>' + r[2] + ' pts</td><td><span class="st ' + (p > 100 ? 'bad' : 'ok') + '">' + p + '%</span></td><td>' + r[3] + ' pts &middot; ' + pct(r[3], r[2]) + '%</td></tr>';
+    }).join('');
+    return '<section class="jr-hero" id="jr-hero" aria-label="Hero trial preview"><h3>' + window.AU.tierTag('hero') + 'Advanced forecast metrics &middot; trial preview</h3><div class="in">' +
+      '<div class="row c3"><div class="stat"><small>Average velocity, last 4 sprints</small><b>30 pts</b></div><div class="stat"><small>Predicted velocity, Sprints 43 to 45</small><b>34 to 36 pts</b></div><div class="stat"><small>Prediction confidence</small><b>84%</b></div></div>' +
+      '<div class="row c2" style="grid-template-columns:3fr 2fr"><div class="card"><h3>Multi-sprint velocity prediction</h3><div class="pad"><svg viewBox="0 0 480 150" width="100%" height="150" role="img" aria-label="Velocity in points: Sprints 38 to 41 actual 29, 33, 27 and 31; forecast Sprints 42 to 45 of 31, 34, 36 and 35"><line x1="16" y1="130" x2="464" y2="130" stroke="#c6c6c6"/>' + svg + '</svg><p class="sample">Blue is actual, purple is forecast. Sample data for illustration.</p></div></div>' +
+      '<div class="card"><h3>Capacity balancing</h3><div class="pad" style="font-size:13px"><p>Moving <b>PAY-157</b> to Sprint 43 brings team load from <b>112%</b> to <b>88%</b> and the forecast to <b>30 of 30 pts</b>.</p><div class="acts" style="margin-top:10px"><button class="btn btn-up btn-sm" data-act="apply">Apply suggestion</button></div><p class="sample">Preview only. Sample data for illustration.</p></div></div></div>' +
+      '<table class="tbl"><caption class="sr-only">Capacity by person, before and after rebalancing</caption><thead><tr><th scope="col">Person</th><th scope="col">Assigned</th><th scope="col">Capacity</th><th scope="col">Load now</th><th scope="col">After rebalance</th></tr></thead><tbody>' + tbl + '</tbody></table>' +
+      '</div></section>';
+  }
+
+  /* ---------- dialog helper (uses the shared dialog classes) ---------- */
+  var dlg = null, ret = null, onDismiss = null;
+  function closeDlg() {
+    if (!dlg) { return; }
+    dlg.remove(); dlg = null; onDismiss = null;
+    document.removeEventListener('keydown', key, true);
+    if (ret && document.body.contains(ret)) { ret.focus(); }
+  }
+  function dismissDlg() { var f = onDismiss; closeDlg(); if (f) { f(); } }
+  function key(e) {
+    if (!dlg) { return; }
+    if (e.key === 'Escape') { e.preventDefault(); dismissDlg(); return; }
+    if (e.key !== 'Tab') { return; }
+    var f = dlg.querySelectorAll('a[href],button:not([disabled]),input,select,textarea'); if (!f.length) { return; }
+    var a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  }
+  function openDlg(html, dismiss) {
+    closeDlg(); ret = document.activeElement; onDismiss = dismiss;
+    var s = document.createElement('div');
+    s.className = 'au-scrim modal';
+    s.innerHTML = '<div class="au-dlg" role="dialog" aria-modal="true" aria-labelledby="jr-title" aria-describedby="jr-lead">' + html + '</div>';
+    document.body.appendChild(s); dlg = s;
+    s.addEventListener('mousedown', function (e) { if (e.target === s) { dismissDlg(); } });
+    s.querySelector('.au-x').addEventListener('click', dismissDlg);
+    document.addEventListener('keydown', key, true);
+    s.querySelector('#jr-title').focus();
+    return s;
+  }
+  function head(tag, title) {
+    return '<div class="au-head"><div>' + tag + '<h2 id="jr-title" class="au-title" tabindex="-1">' + title + '</h2></div><button type="button" class="au-x" aria-label="Close"><svg width="20" height="20" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M24 9.4L22.6 8 16 14.6 9.4 8 8 9.4l6.6 6.6L8 22.6 9.4 24l6.6-6.6 6.6 6.6 1.4-1.4-6.6-6.6z"/></svg></button></div>';
+  }
+
+  /* ---------- milestone modal ---------- */
+  function milestone(au) {
+    au.track('prompt_viewed', { trigger: 'forecast_finalized', format: 'modal', journey: 'milestone_momentum' });
+    var body = '<div class="au-body"><div class="jr-win" role="status"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2a14 14 0 1014 14A14 14 0 0016 2zm-2 21l-7-7 1.4-1.4L14 20.2l8.6-8.6L24 13z"/></svg>' +
+      '<p id="jr-lead"><b>Milestone reached: your first finalized sprint forecast.</b><small>38 points committed, 31 forecast to finish, 2 items flagged before the sprint slipped.</small></p></div>' +
+      '<div class="au-path" aria-label="Upgrade path">' + au.tierTag('basic') + '<span class="arrow" aria-hidden="true">&rarr;</span>' + au.tierTag('hero') + '</div>' +
+      '<p class="au-lead" style="margin-top:10px">Next step: look beyond Sprint 42. Hero turns one good forecast into a planning habit for every sprint.</p>' +
+      '<ul class="au-ben"><li>Automated multi-sprint velocity predictions for the next three sprints</li><li>Capacity balancing that shows who is overloaded and suggests what to move</li><li>Early warning before sprint planning, not after the spillover</li></ul>' +
+      '<div class="au-callout"><b>Try Hero free for 7 days</b><ul><li>No card and no call needed</li><li>After day 7 your plan returns to Basic. Nothing is deleted.</li></ul></div></div>' +
+      '<div class="au-foot"><button type="button" class="btn btn-up" data-act="trial">Start 7-Day Hero Trial</button><span class="sp"></span><button type="button" class="btn btn-ghost" data-act="later">Maybe Later</button></div>';
+    var d = openDlg(head(au.tierTag('hero'), 'Sprint 42 forecast finalized'), function () { au.track('prompt_dismissed', { how: 'dismiss', trigger: 'forecast_finalized' }); });
+    d.firstChild.insertAdjacentHTML('beforeend', body);
+    d.querySelector('[data-act=trial]').addEventListener('click', function () { startTrial(au, 'milestone_modal'); });
+    d.querySelector('[data-act=later]').addEventListener('click', function () { au.track('prompt_dismissed', { how: 'maybe_later', trigger: 'forecast_finalized' }); closeDlg(); });
+  }
+  function startTrial(au, from) {
+    au.track('prompt_cta_clicked', { cta: 'start_hero_trial', trigger: from });
+    au.track('trial_started', { trigger: from, from: 'basic', to: 'hero', days: 7 });
+    S.trial = true; save(); closeDlg();
+    tab = 'Forecast'; au.rerender();
+    au.toast('Hero Trial Active. Advanced forecast metrics are unlocked below.');
+    var el = document.getElementById('jr-hero'); if (el && el.scrollIntoView) { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  }
+
+  /* ---------- chrome: tier badge, floating reset ---------- */
+  var hooked = false;
+  function chrome(au) {
+    var b = document.getElementById('jr-tier');
+    if (!b) {
+      var chip = document.getElementById('au-chip');
+      if (chip) { b = document.createElement('span'); b.id = 'jr-tier'; b.className = 'jr-tier'; chip.parentNode.insertBefore(b, chip); }
+    }
+    if (b) { b.setAttribute('data-tier', S.trial ? 'hero' : 'basic'); b.textContent = S.trial ? 'Hero Trial Active \u00b7 7 days left' : 'Basic tier'; }
+    if (!document.getElementById('jr-reset')) {
+      var r = document.createElement('button');
+      r.type = 'button'; r.id = 'jr-reset'; r.className = 'jr-reset'; r.textContent = 'Reset Demo State';
+      r.addEventListener('click', function () { resetDemo(au, true); });
+      document.body.appendChild(r);
+    }
+    var hr = document.getElementById('au-reset');
+    if (hr && !hooked) { hooked = true; hr.addEventListener('click', function () { resetDemo(au, false); }); }
+  }
+  function resetDemo(au, say) {
+    S = fresh(); tab = 'Board'; save(); closeDlg(); au.close();
+    au.rerender();
+    if (say) { au.toast('Demo reset: Basic tier, forecast cleared.'); }
+  }
+
+  window.AU.init({
+    id: 'plan', num: 1, path: 'Basic to Hero · Plan · Sprint forecast', journey: 'Milestone and momentum', nav: 'Plan', start: 'basic',
+    feature: { id: 'plan-forecast', min: 'hero', label: 'sprint forecast and capacity planning' },
+    render: function (main, au) {
+      chrome(au);
+      var h = '<div class="crumb"><a href="#">Payments Platform</a> / Checkout &rsaquo; Plan</div>' +
+        '<div class="ph"><div><h1>' + au.ico('Plan') + 'Plan</h1><p>Sprint 42 &middot; 14 Oct to 27 Oct &middot; each card shows where the change is in the rest of the stream</p></div><div class="acts"><button class="btn btn-outline" data-x="1">Backlog</button><button class="btn btn-primary" data-x="1">+ Work item</button></div></div>' +
+        '<div class="tabs" role="tablist">' + ['Board', 'Backlog', 'Releases', 'Queries', 'Dashboards', 'Forecast'].map(function (t) {
+          return '<button class="tab" role="tab" data-tab="' + t + '" aria-selected="' + (t === tab) + '">' + t + '</button>';
+        }).join('') + '</div>';
+      if (tab === 'Board') {
+        h += '<div class="board">' + cols.map(function (c) { return '<div class="col"><h3><span>' + c[0] + '</span><span>' + c[1].length + '</span></h3>' + c[1].map(card).join('') + '</div>'; }).join('') + '</div>' +
+          '<p class="sample">Open the Forecast tab to generate the Sprint 42 forecast.</p>';
+      } else if (tab === 'Forecast') {
+        if (!S.generated) {
+          h += '<div class="card"><h3>Sprint 42 forecast</h3><div class="pad"><p style="font-size:13px;color:var(--mut)">Check whether the 38 committed points will finish by 27 Oct, based on team capacity and cycle time.</p><div class="acts" style="margin-top:12px"><button class="btn btn-primary" data-act="gen">Generate forecast</button></div></div></div>';
+        } else {
+          h += '<div class="jr-bar"><b>Sprint 42 forecast</b>' + (S.finalized ? '<span class="st ok">Finalized</span>' : '<span class="st warn">Draft</span>') + '<span class="sp"></span>' +
+            (S.finalized ? '' : '<button class="btn btn-primary" data-act="fin">Finalize forecast</button>') + '</div>' +
+            (S.trial ? '<div class="notice"><div><b>Hero Trial Active</b>, 7 days left. Everyone in Payments Platform can preview Hero forecast metrics below.<div class="acts"><button class="btn btn-sm btn-outline" data-act="end">End trial</button></div></div></div>' : '') +
+            forecast();
+          if (S.trial) { h += heroPreview(); }
+          else if (S.finalized) {
+            h += '<div class="notice" style="margin-top:16px"><div><b>Forecast finalized.</b> Hero predicts velocity for the next three sprints and balances capacity for you.<div class="acts"><button class="btn btn-sm btn-up" data-act="again">Start 7-Day Hero Trial</button></div></div></div>';
+          }
+        }
+      } else {
+        h += '<div class="card"><div class="pad" style="color:#525252">The ' + tab + ' view is not part of this prototype. Open the Forecast tab to generate a sprint forecast.</div></div>';
+      }
+      main.innerHTML = h;
+      main.onclick = function (e) {
+        var t = e.target.closest('[data-tab]');
+        if (t) { tab = t.getAttribute('data-tab'); au.track('capability_clicked', { trigger: 'tab_' + tab }); return au.rerender(); }
+        if (e.target.closest('[data-x]')) { au.toast('Prototype: not part of this concept.'); return; }
+        var a = e.target.closest('[data-act]'); if (!a) { return; }
+        var act = a.getAttribute('data-act');
+        if (act === 'gen') { S.generated = true; save(); au.track('forecast_generated', { sprint: 42 }); au.rerender(); }
+        else if (act === 'fin') { S.finalized = true; save(); au.track('forecast_finalized', { sprint: 42 }); au.rerender(); milestone(au); }
+        else if (act === 'again') { startTrial(au, 'inline_notice'); }
+        else if (act === 'end') { S.trial = false; save(); au.track('trial_ended', { how: 'user' }); au.rerender(); au.toast('Trial ended. Back on Basic.'); }
+        else if (act === 'apply') { au.toast('Preview only: no work items were moved.'); }
+      };
+    }
+  });
+})();
+</script>
+</body>
+</html>

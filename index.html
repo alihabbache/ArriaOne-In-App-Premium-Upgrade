@@ -3,45 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IBM DevOps Loop: In-app Premium upgrade prototypes (LOOP-264)</title>
+<title>ArriaOne: in-app upgrade prototypes</title>
 <style>
-:root{--blue:#0f62fe;--blue-d:#0043ce;--ink:#161616;--mut:#525252;--line:#e0e0e0;--bg:#f4f4f4;--pur:#8a3ffc;--pur-d:#6929c4;--pur-l:#f6f2ff}
+:root{--blue:#2152ff;--ink:#161616;--mut:#525252;--line:#e0e0e0;--bg:#f4f4f4;--hero:#7c3aed;--hero-d:#5b21b6;--hero-l:#f3ecff;--hero-b:#d9c6ff;--champ-d:#8a4b00;--champ-l:#fff4d6;--champ-b:#f1c21b}
 *{box-sizing:border-box}
-body{margin:0;font-family:"IBM Plex Sans",-apple-system,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+body{margin:0;font-family:Inter,-apple-system,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
 a{color:var(--blue)}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .bar{background:var(--ink);color:#fff;padding:10px 32px;font-size:13px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.bar b{background:var(--pur);padding:2px 10px;border-radius:12px;font-size:12px}
-.hero{padding:56px 32px 40px;background:linear-gradient(120deg,#dfeaff 0%,#efe6ff 60%,#fff 100%)}
+.bar b{background:var(--hero);padding:2px 10px;border-radius:12px;font-size:12px}
 .in{max-width:1180px;margin:0 auto}
-.eyebrow{font-size:12px;letter-spacing:.32px;text-transform:uppercase;color:var(--pur-d);font-weight:600}
-h1{font-size:clamp(28px,4vw,44px);font-weight:300;line-height:1.15;margin:10px 0 14px;max-width:820px}
-.lead{font-size:18px;color:var(--mut);max-width:760px;margin:0 0 24px}
+.hero{padding:56px 32px 40px;background:#fff;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.32px;text-transform:uppercase;color:var(--hero-d);font-weight:600}
+h1{font-size:clamp(28px,4vw,44px);font-weight:300;line-height:1.15;margin:10px 0 14px;max-width:860px}
+.lead{font-size:18px;color:var(--mut);max-width:780px;margin:0 0 24px}
 .tiers{display:flex;gap:12px;flex-wrap:wrap}
-.tier{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;min-width:200px}
-.tier b{display:block;font-size:14px}
-.tier.p{border-color:var(--pur);background:var(--pur-l)}
+.tier{border:1px solid var(--line);border-top-width:4px;padding:10px 14px;font-size:13px;min-width:230px;background:#fff}
+.tier b{display:block;font-size:15px}
+.tier.basic{border-top-color:#8d8d8d}.tier.hero{border-top-color:var(--hero);background:var(--hero-l)}.tier.champion{border-top-color:var(--champ-b);background:var(--champ-l)}
 main{padding:36px 32px 64px}
-h2{font-size:22px;font-weight:400;margin:0 0 6px}
-.sub{color:var(--mut);margin:0 0 24px}
+h2{font-size:22px;font-weight:400;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 20px}
+.path{margin-top:36px}
+.path:first-of-type{margin-top:0}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;border-radius:12px;padding:2px 12px;font-size:12px;font-weight:700}
+.c-basic{background:#ececec;color:#393939}.c-hero{background:var(--hero-l);color:var(--hero-d);border:1px solid var(--hero-b)}.c-champion{background:var(--champ-l);color:var(--champ-d);border:1px solid var(--champ-b)}
+.ph .arrow{color:var(--mut)}
+.ph h3{margin:0 0 0 8px;font-size:15px;font-weight:600;color:var(--mut)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:24px}
-.card{display:flex;flex-direction:column;background:#fff;border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 1px 3px rgba(0,0,0,.08);transition:transform .2s,box-shadow .2s;border:1px solid transparent}
-.card:hover{transform:translateY(-4px);box-shadow:0 12px 28px rgba(15,98,254,.16);border-color:var(--blue)}
-.thumb{position:relative;height:200px;background:#e8e8ec;overflow:hidden}
+.card{display:flex;flex-direction:column;background:#fff;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 1px 3px rgba(0,0,0,.08);transition:transform .2s,box-shadow .2s;border:1px solid transparent}
+.card:hover{transform:translateY(-4px);box-shadow:0 12px 28px rgba(33,82,255,.16);border-color:var(--blue)}
+.thumb{position:relative;height:190px;background:#e8e8ec;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block;transition:transform .5s}
 .card:hover .thumb img{transform:scale(1.04)}
 .num{position:absolute;left:12px;top:12px;background:var(--ink);color:#fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:600;font-size:13px}
 .area{position:absolute;right:12px;top:12px;background:#fff;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:600}
-.body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
-.body h3{margin:0;font-size:18px;font-weight:600}
+.body{padding:16px 20px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h4{margin:0;font-size:17px;font-weight:600}
 .body p{margin:0;color:var(--mut);font-size:14px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
-.chip{font-size:12px;border-radius:12px;padding:1px 10px;background:var(--pur-l);color:var(--pur-d);font-weight:600}
-.chip.g{background:#f0f0f4;color:var(--mut)}
-.go{margin-top:auto;padding-top:10px;color:var(--blue);font-weight:600;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chp{font-size:12px;border-radius:12px;padding:1px 10px;background:#f0f0f4;color:var(--mut);font-weight:600}
+.chp.u{background:var(--hero-l);color:var(--hero-d)}.chp.u.champion{background:var(--champ-l);color:var(--champ-d)}
+.go{margin-top:auto;padding-top:8px;color:var(--blue);font-weight:600;font-size:14px}
 .card:hover .go{text-decoration:underline}
 .how{margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-.how div{background:#fff;border-radius:12px;padding:18px 20px;border:1px solid var(--line)}
+.how div{background:#fff;padding:18px 20px;border:1px solid var(--line)}
 .how h3{margin:0 0 6px;font-size:15px}
 .how p,.how li{font-size:14px;color:var(--mut);margin:0}
 .how ul{margin:0;padding-left:18px}
@@ -53,65 +60,53 @@ footer{padding:24px 32px 40px;border-top:1px solid var(--line);font-size:13px;co
 <div class="bar"><b>Prototype</b><span>Illustrative concept for discussion. Not a committed roadmap item or a release plan.</span></div>
 
 <header class="hero"><div class="in">
-  <div class="eyebrow">IBM DevOps Loop | LOOP-264</div>
-  <h1>In-app Premium upgrade, shown in context</h1>
-  <p class="lead">When an Essential or Standard user reaches for a Premium capability, the product explains what Premium adds and offers a clear way to contact IBM Sales. Five prototypes, one for each area of Loop.</p>
-  <div class="tiers" aria-label="Plan coverage">
-    <div class="tier"><b>Essential</b>Plan, Control, Code<br>USD 25 per user per month</div>
-    <div class="tier"><b>Standard</b>Adds Build, Test, Deploy<br>USD 150 per user per month</div>
-    <div class="tier p"><b>Premium</b>Adds Measure and Release<br>Contact sales</div>
+  <div class="eyebrow">ArriaOne &middot; In-app upgrade</div>
+  <h1>Show what the next plan adds, right where the user needs it</h1>
+  <p class="lead">When someone on Basic or Hero reaches for a capability their plan does not include, ArriaOne explains what they would get and offers a way to upgrade. Each of the three prototypes tests a different journey: upgrading after a milestone, at a usage limit, or after a preview of an advanced feature.</p>
+  <div class="tiers" aria-label="Plans">
+    <div class="tier basic"><b>Basic</b>Plan, build and ship as a team<br>USD 19 per user per month</div>
+    <div class="tier hero"><b>Hero</b>Adds forecasting, impact and speed<br>USD 49 per user per month</div>
+    <div class="tier champion"><b>Champion</b>Adds enforcement, safe rollouts and audit<br>Contact sales</div>
   </div>
+  <p style="margin:16px 0 0"><a href="plans.html">Compare all plans and features</a></p>
 </div></header>
 
 <main><div class="in">
-  <h2>Choose a prototype</h2>
-  <p class="sub">Each opens in the same page. Use the controls panel inside each prototype to switch between Essential, Standard and Premium.</p>
 
-  <div class="grid">
-    <a class="card" href="prototype-1-plan-risk-lens.html">
-      <div class="thumb"><img src="screenshots/Plan.png" alt="DevOps Loop Plan home screen" loading="lazy"><span class="num">1</span><span class="area">Plan</span></div>
-      <div class="body"><h3>Risk lens on the Gantt</h3>
-        <p>A scan sweeps the plan, risk scores appear blurred, and a spotlight explains what AI delivery-risk analytics adds.</p>
-        <div class="chips"><span class="chip">AI delivery-risk analytics</span><span class="chip g">Spotlight coach-mark</span></div>
-        <span class="go">Open prototype 1 &rarr;</span></div>
-    </a>
-    <a class="card" href="prototype-2-build-promote-to-release.html">
-      <div class="thumb"><img src="screenshots/Build.png" alt="DevOps Loop Build projects screen" loading="lazy"><span class="num">2</span><span class="area">Build</span></div>
-      <div class="body"><h3>Promote to release</h3>
-        <p>An animated pipeline runs through every stage the plan includes, then stops at a locked release gate.</p>
-        <div class="chips"><span class="chip">Release orchestration</span><span class="chip g">Inline gate card</span></div>
-        <span class="go">Open prototype 2 &rarr;</span></div>
-    </a>
-    <a class="card" href="prototype-3-test-readiness-report.html">
-      <div class="thumb"><img src="screenshots/Test.png" alt="DevOps Loop Test projects screen" loading="lazy"><span class="num">3</span><span class="area">Test</span></div>
-      <div class="body"><h3>Release readiness report</h3>
-        <p>Project cards flip to a blurred audit-ready report. A snackbar nudges after the tests pass.</p>
-        <div class="chips"><span class="chip">Readiness reports</span><span class="chip g">3D flip card</span><span class="chip g">Snackbar</span></div>
-        <span class="go">Open prototype 3 &rarr;</span></div>
-    </a>
-    <a class="card" href="prototype-4-deploy-release-calendar.html">
-      <div class="thumb"><img src="screenshots/Deploy.png" alt="DevOps Loop Deploy dashboard" loading="lazy"><span class="num">4</span><span class="area">Deploy</span></div>
-      <div class="body"><h3>Release calendar</h3>
-        <p>Turn on the release plan and dashed ghost releases appear with their gates. Select one for a guided preview.</p>
-        <div class="chips"><span class="chip">Release calendar and gates</span><span class="chip g">Bottom sheet</span></div>
-        <span class="go">Open prototype 4 &rarr;</span></div>
-    </a>
-    <a class="card" href="prototype-5-loop-genie-chat.html">
-      <div class="thumb"><img src="screenshots/Loop.png" alt="DevOps Loop home dashboard" loading="lazy"><span class="num">5</span><span class="area">Loop</span></div>
-      <div class="body"><h3>Loop Genie conversation</h3>
-        <p>Genie gives a partial answer on delivery performance, then offers the full answer through an upgrade card in the chat.</p>
-        <div class="chips"><span class="chip">DORA metrics</span><span class="chip g">Conversational prompt</span></div>
-        <span class="go">Open prototype 5 &rarr;</span></div>
-    </a>
-  </div>
+  <section class="path" aria-labelledby="p1">
+    <div class="ph"><span class="chip c-basic">Basic</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="chip c-hero">Hero</span><h3 id="p1">Milestone &amp; Momentum: upgrade after a win</h3></div>
+    <div class="grid">
+      <a class="card" href="prototype-1-plan-sprint-forecast.html">
+        <div class="thumb"><img src="screenshots/Plan.png" alt="ArriaOne Plan board" loading="lazy"><span class="num">1</span><span class="area">Plan</span></div>
+        <div class="body"><h4>Sprint forecast</h4><p>The user generates and finalizes a Sprint 42 forecast. A celebration modal then pitches Hero for multi-sprint velocity prediction and capacity balancing. Starting the 7-day trial unlocks a preview of the advanced metrics.</p>
+          <div class="chips"><span class="chp u">Sprint forecast</span><span class="chp">Journey: value-based</span></div><span class="go">Open prototype 1 &rarr;</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="path" aria-labelledby="p2">
+    <div class="ph"><span class="chip c-basic">Basic</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="chip c-champion">Champion</span><h3 id="p2">Usage Wall and Feature Tease: upgrade at the limit or the lure</h3></div>
+    <div class="grid">
+      <a class="card" href="prototype-2-control-policy-as-code.html">
+        <div class="thumb"><img src="screenshots/Control.png" alt="ArriaOne Control pull requests" loading="lazy"><span class="num">2</span><span class="area">Control</span></div>
+        <div class="body"><h4>Policy-as-code</h4><p>A quota meter shows 9 / 10 active policies on Basic. Adding the 10th works, but an 11th is intercepted with an upgrade modal. The user can upgrade to Champion in one click or use a one-time grace pass.</p>
+          <div class="chips"><span class="chp u champion">Policy-as-code</span><span class="chp">Journey: friction-based</span></div><span class="go">Open prototype 2 &rarr;</span></div>
+      </a>
+      <a class="card" href="prototype-3-build-failure-root-cause.html">
+        <div class="thumb"><img src="screenshots/Build.png" alt="ArriaOne Build activity" loading="lazy"><span class="num">3</span><span class="area">Build</span></div>
+        <div class="body"><h4>Failure root cause</h4><p>Root cause analysis works on Basic. A Champion-badged AI Auto-Remediation Patch opens a live preview of the failed build, with the top 20% visible and the rest behind frosted glass until the user unlocks the preview.</p>
+          <div class="chips"><span class="chp u champion">Auto-remediation</span><span class="chp">Journey: curiosity-based</span></div><span class="go">Open prototype 3 &rarr;</span></div>
+      </a>
+    </div>
+  </section>
 
   <div class="how">
-    <div><h3>What every prototype includes</h3><ul><li>Contextual prompt at the point of need</li><li>Contact sales action and form</li><li>Link to the public pricing page</li><li>Engagement events logged on screen</li><li>No prompts for Premium tenants</li></ul></div>
-    <div><h3>Design principles</h3><p>Informative, not disruptive. Every prompt can be dismissed, the product stays usable, and keyboard and screen reader use is supported.</p></div>
-    <div><h3>About the data</h3><p>All metrics, risk scores and release names are made-up sample data. Nothing is sent anywhere.</p></div>
+    <div><h3>What every prototype includes</h3><ul><li>A tier badge showing the current plan</li><li>A distinct, interactive upgrade journey</li><li>A floating Reset Demo State button, bottom-left</li><li>Engagement events written to the browser console</li><li>Link to the plans page</li></ul></div>
+    <div><h3>How to try one</h3><p>Open a prototype and follow its journey to the end: finalize a forecast (1), add policies until the limit (2), or open the remediation patch (3). Use Reset Demo State, bottom-left, to return to Basic between sessions.</p></div>
+    <div><h3>About the data</h3><p>Plans, prices, features, metrics and names are fictional sample data. Nothing is sent anywhere.</p></div>
   </div>
 </div></main>
 
-<footer><div class="in">Prototype for IBM DevOps Loop ticket LOOP-264. Plan coverage is based on the DevOps Loop licensing documentation and the public <a href="https://www.ibm.com/products/devops-loop/pricing" target="_blank" rel="noopener noreferrer">pricing page</a>. Made with IBM Bob.</div></footer>
+<footer><div class="in">Concept prototypes for ArriaOne. Plans and prices are fictional.</div></footer>
 </body>
 </html>

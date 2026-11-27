@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArriaOne prototype 3: Failure root cause (Basic to Champion)</title>
+<link rel="stylesheet" href="assets/arria-upgrade.css">
+<style>
+.split{display:grid;grid-template-columns:1fr 340px;gap:12px;align-items:start}
+.chart{display:flex;align-items:flex-end;gap:10px;height:130px;padding-top:6px}
+.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;font-size:10px;text-align:center;color:var(--mut);height:100%}
+.chart i{display:block;background:#2e7d32}.chart i.r{background:#c62828}
+.pilot{border:1px solid var(--hero-b);background:#fff}
+.pilot h3{background:#8a3ffc;color:#fff;font-size:13px;padding:10px 14px;font-weight:600}
+.pilot .pad{padding:14px;font-size:13px}
+.logline{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:#262626;color:#e0e0e0;padding:10px;margin:8px 0;overflow:auto}
+.logline .e{color:#ff8389}
+@media (max-width:1100px){.split{grid-template-columns:1fr}}
+
+/* upgrade journey: feature tease */
+#au-chip{display:none}
+.jr-tier{font-size:11px;font-weight:600;padding:2px 10px;border-radius:12px;background:#393939;color:#fff;white-space:nowrap}
+.jr-tier[data-tier=champion]{background:var(--champ-b);color:#3a2400}
+.jr-reset{position:fixed;left:16px;bottom:16px;z-index:930;background:rgba(255,255,255,.92);color:var(--mut);border:1px solid #c6c6c6;padding:6px 10px;font-size:11px;opacity:.75}
+.jr-reset:hover{opacity:1;background:#fff;color:var(--ink)}
+.jr-feat{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);margin:12px -14px -14px;padding:12px 14px;background:var(--champ-l)}
+.jr-feat p{flex:1;min-width:200px;font-size:12.5px;color:#393939}
+.jr-feat .btn{border:1px solid var(--champ-b);background:#fff;color:var(--ink)}
+.jr-feat .btn:hover{background:#fffaf0}
+.jr-feat .btn .lock{margin-left:2px}
+.jr-prev{position:relative;margin-top:12px;border:1px solid var(--champ-b);border-top:3px solid var(--champ-b);background:#fff;height:470px;overflow:hidden}
+.jr-prev.open{height:auto;overflow:visible}
+.jr-prev .in{padding:14px 16px;font-size:13px;display:grid;gap:12px}
+.jr-prev .top{height:84px;overflow:hidden}
+.jr-prev .top h4{font-size:14px;margin:6px 0 2px}
+.jr-prev .top p{font-size:12.5px;color:var(--mut)}
+.jr-diff{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:#262626;color:#e0e0e0;padding:10px;overflow:auto;white-space:pre}
+.jr-diff .a{color:#42be65}.jr-diff .d{color:#ff8389}.jr-diff .h{color:#78a9ff}
+.jr-steps{margin:0;padding-left:18px;display:grid;gap:4px}
+.jr-glass{position:absolute;left:0;right:0;top:20%;bottom:0;display:grid;place-items:center;padding:16px;background:rgba(255,255,255,.4);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);border-top:1px solid rgba(255,255,255,.7)}
+.jr-glass .upcard{max-width:480px;box-shadow:0 8px 28px rgba(0,0,0,.2)}
+.jr-ok{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (prefers-reduced-transparency:reduce){.jr-glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.96)}}
+</style>
+</head>
+<body>
+<script src="assets/arria-upgrade.js"></script>
+<script>
+(function () {
+  var KEY = 'arria.p3.journey';
+  function fresh() { return { picked: null, preview: false, unlocked: false }; }
+  var S = fresh();
+  try { var saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (saved) { S = saved; } } catch (e) { /* ignore */ }
+  function save() { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
+
+  var builds = [['#216', 'checkout-frontend', 'PAY-160', 'run', 'Running', '—', '—', '2 min'], ['#215', 'checkout-backend', 'PAY-148', 'bad', 'Failed', '4m 51s', '211/214', '12 min'], ['#214', 'checkout-frontend', 'PAY-142', 'ok', 'Passed', '6m 12s', '412/412', '5 d'], ['#213', 'checkout-backend', 'PAY-158', 'ok', 'Passed', '5m 40s', '214/214', '6 d'], ['#211', 'checkout-backend', 'PAY-139', 'warn', 'Unstable', '7m 03s', '209/214', '7 d']];
+  var bars = [[40, 0], [48, 8], [26, 0], [58, 0], [50, 8], [20, 0], [70, 8]];
+  var days = ['8 Oct', '9 Oct', '10 Oct', '11 Oct', '12 Oct', '13 Oct', '14 Oct'];
+
+  /* standard root cause view: stays fully functional on Basic */
+  function rca(au) {
+    return '<div class="pilot"><h3>&#10022; Arria Pilot: root cause for build #215</h3><div class="pad"><p><b>Most likely cause</b></p><p style="margin-top:4px">PR #319 changed the refund webhook handler but the contract test still expects the old response shape.</p>' +
+      '<div class="logline"><span class="e">FAIL</span> refund_webhook_contract_spec<br>expected status "processed"<br>got status "accepted"</div><p><b>Suggested fix</b></p><p style="margin-top:4px">Update the response mapper in <span class="mono">refund_webhook.ts</span> line 84. Confidence 92%.</p><p class="sample">Sample analysis for illustration.</p>' +
+      '<div class="jr-feat"><p><b>Skip the manual edit.</b> Let Arria Pilot write and verify the patch for you.</p><button type="button" class="btn" data-act="patch" aria-expanded="' + (S.preview ? 'true' : 'false') + '">AI Auto-Remediation Patch ' + (S.unlocked ? '' : au.lockTag('champion')) + '</button></div></div></div>';
+  }
+
+  /* live preview built from the failure shown on screen (build #215, PR #319) */
+  function patch(au, open) {
+    var top = '<div class="top"><span class="lock champion">' + au.LOCK + 'Champion</span><h4>AI Auto-Remediation Patch for build #215</h4><p>1 file, +2 / -2 lines. Fixes <span class="mono">refund_webhook_contract_spec</span> in PR #319. Confidence 92%.</p></div>';
+    var rest = '<div class="jr-diff" role="img" aria-label="Proposed patch to refund_webhook.ts line 84, mapping accepted to processed"><span class="h">@@ refund_webhook.ts:84 @@ function mapRefundResponse(r)</span>\n' +
+      '<span class="d">-  return { status: "accepted", id: r.refundId };</span>\n' +
+      '<span class="a">+  return { status: "processed", id: r.refundId };</span>\n' +
+      ' }\n\n<span class="h">@@ refund_webhook.ts:91 @@ idempotency header</span>\n' +
+      '<span class="d">-  res.set("Idempotency-Key", r.key);</span>\n' +
+      '<span class="a">+  res.set("Idempotency-Key", r.key ?? req.header("Idempotency-Key"));</span></div>' +
+      '<div><b>Verification run on a clean branch</b><ol class="jr-steps"><li>refund_webhook_contract_spec: <span class="st ok">Passed</span></li><li>Remaining 213 tests: <span class="st ok">Passed 213/213</span></li><li>Re-run of build #215 on the patch branch: <span class="st ok">Green in 4m 38s</span></li></ol></div>' +
+      '<div><b>Blast radius</b><p style="margin-top:4px">3 services read this response: <span class="mono">ledger-sync</span>, <span class="mono">notification-svc</span> and <span class="mono">partner-gateway</span>. All 3 contract checks pass with the patch.</p></div>' +
+      '<div class="jr-ok"><button type="button" class="btn btn-up champion" data-act="apply">Open patch as PR #320</button><button type="button" class="btn btn-outline" data-act="copy">Copy diff</button><p class="sample" style="margin:0">Sample analysis for illustration.</p></div>';
+    if (open) {
+      return '<section class="jr-prev open" id="jr-prev" tabindex="-1" aria-label="Champion preview unlocked"><div class="in">' + top.replace('class="top"', 'class="top" style="height:auto"') + rest + '</div></section>';
+    }
+    return '<section class="jr-prev" id="jr-prev" aria-label="AI Auto-Remediation Patch preview"><div class="in"><div aria-hidden="false">' + top + '</div><div inert aria-hidden="true" style="display:grid;gap:12px">' + rest + '</div></div>' +
+      '<div class="jr-glass"><div class="upcard champion"><div><span class="lock champion">' + au.LOCK + 'Champion</span><h4>Champion teams fix failed builds in minutes, not hours</h4><p>Instead of reading logs and editing code by hand, Champion users review a verified patch and its blast radius, then merge. Unlock the full patch for build #215.</p><div class="acts"><button type="button" class="btn btn-up champion" data-act="unlock">Unlock Champion Preview</button><button type="button" class="btn btn-ghost" data-act="close">Not now</button></div></div></div></div></section>';
+  }
+
+  /* ---------- chrome: tier badge, floating reset ---------- */
+  var hooked = false;
+  function chrome(au) {
+    var b = document.getElementById('jr-tier');
+    if (!b) {
+      var chip = document.getElementById('au-chip');
+      if (chip) { b = document.createElement('span'); b.id = 'jr-tier'; b.className = 'jr-tier'; chip.parentNode.insertBefore(b, chip); }
+    }
+    if (b) { b.setAttribute('data-tier', S.unlocked ? 'champion' : 'basic'); b.textContent = S.unlocked ? 'Champion preview' : 'Basic tier'; }
+    if (!document.getElementById('jr-reset')) {
+      var r = document.createElement('button');
+      r.type = 'button'; r.id = 'jr-reset'; r.className = 'jr-reset'; r.textContent = 'Reset Demo State';
+      r.addEventListener('click', function () { resetDemo(au, true); });
+      document.body.appendChild(r);
+    }
+    var hr = document.getElementById('au-reset');
+    if (hr && !hooked) { hooked = true; hr.addEventListener('click', function () { resetDemo(au, false); }); }
+  }
+  function resetDemo(au, say) {
+    S = fresh(); save(); au.close(); au.rerender();
+    if (say) { au.toast('Demo reset: Basic tier, preview closed.'); }
+  }
+
+  window.AU.init({
+    id: 'build', num: 3, path: 'Basic to Champion · Build · Failure root cause', journey: 'Feature tease', nav: 'Build', start: 'basic',
+    feature: { id: 'bld-rca', min: 'champion', label: 'failure root cause with Arria Pilot' },
+    render: function (main, au) {
+      chrome(au);
+      var p = S.picked;
+      var h = '<div class="crumb"><a href="#">Payments Platform</a> / Checkout &rsaquo; Build</div>' +
+        '<div class="ph"><div><h1>' + au.ico('Build') + 'Build</h1><p>Build activity &middot; a failed build points straight at the work item and PR that caused it</p></div><div class="acts"><button class="btn btn-outline" data-x="1">Templates</button><button class="btn btn-primary" data-x="1">Run build</button></div></div>' +
+        '<div class="split"><div><table class="tbl"><thead><tr><th>Build</th><th>Project</th><th>Work item</th><th>Status</th><th>Duration</th><th>Tests</th><th>Started</th></tr></thead><tbody>' +
+        builds.map(function (b) { return '<tr class="' + (b[0] === '#215' ? 'hl ' : '') + 'click" data-build="' + b[0] + '"><td class="mono">' + b[0] + '</td><td class="mono">' + b[1] + '</td><td class="id">' + b[2] + '</td><td><span class="st ' + b[3] + '">' + b[4] + '</span></td><td>' + b[5] + '</td><td>' + b[6] + '</td><td>' + b[7] + '</td></tr>'; }).join('') + '</tbody></table>' +
+        '<p class="sample">Select build #215 to find out why it failed.</p>' +
+        (p === '#215' ? '<div style="margin-top:12px">' + rca(au) + '</div>' + (S.preview ? patch(au, S.unlocked) : '') : '') +
+        (p && p !== '#215' ? '<div class="card" style="margin-top:12px"><div class="pad" style="font-size:13px;color:var(--mut)">Build ' + p + ' did not fail, so there is no root cause to show. Select build #215.</div></div>' : '') +
+        '</div><div class="card"><h3>Builds per day</h3><div class="pad"><div class="chart" role="img" aria-label="Builds per day, 8 to 14 October">' + bars.map(function (b, i) { return '<div><i class="r" style="height:' + b[1] + 'px"></i><i style="height:' + b[0] + 'px"></i>' + days[i].replace(' Oct', '') + '</div>'; }).join('') + '</div></div></div></div>';
+      main.innerHTML = h;
+      main.onclick = function (e) {
+        var b = e.target.closest('[data-build]');
+        if (b) { S.picked = b.getAttribute('data-build'); S.preview = false; save(); au.track('capability_clicked', { trigger: 'build_' + S.picked }); return au.rerender(); }
+        if (e.target.closest('[data-x]')) { au.toast('Prototype: not part of this concept.'); return; }
+        var a = e.target.closest('[data-act]'); if (!a) { return; }
+        var act = a.getAttribute('data-act');
+        if (act === 'patch') {
+          if (S.preview) { S.preview = false; save(); return au.rerender(); }
+          S.preview = true; save();
+          au.track('prompt_cta_clicked', { cta: 'open_auto_remediation_preview', trigger: 'failed_build' });
+          if (!S.unlocked) { au.track('prompt_viewed', { trigger: 'auto_remediation_patch', format: 'inline_preview', journey: 'feature_tease' }); }
+          au.rerender();
+          var el = document.getElementById('jr-prev'); if (el && el.scrollIntoView) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+        } else if (act === 'unlock') {
+          au.track('prompt_cta_clicked', { cta: 'unlock_champion_preview', trigger: 'auto_remediation_patch' });
+          au.track('champion_preview_unlocked', { trigger: 'auto_remediation_patch' });
+          S.unlocked = true; save(); au.rerender();
+          au.toast('Champion preview unlocked. Simulated experience for this demo.');
+          var u = document.getElementById('jr-prev'); if (u) { u.focus(); }
+        } else if (act === 'close') {
+          au.track('prompt_dismissed', { how: 'not_now', trigger: 'auto_remediation_patch' });
+          S.preview = false; save(); au.rerender();
+        } else if (act === 'apply') { au.toast('Simulated: patch opened as PR #320 for review.'); }
+        else if (act === 'copy') { au.toast('Diff copied (simulated).'); }
+      };
+    }
+  });
+})();
+</script>
+</body>
+</html>
