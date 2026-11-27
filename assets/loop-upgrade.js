@@ -207,7 +207,7 @@
   function mountHome() {
     var b = document.createElement('div');
     b.className = 'lu-home';
-    b.innerHTML = '<a href="index.html"><svg width="14" height="14" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M14 26l1.4-1.4L7.8 17H28v-2H7.8l7.6-7.6L14 6 4 16z"/></svg>Go back to home</a><span class="lu-home-t">Prototype. Not a roadmap.</span>';
+    b.innerHTML = '<span class="lu-home-t">Prototype. Not a roadmap.</span><a href="index.html"><svg width="14" height="14" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M14 26l1.4-1.4L7.8 17H28v-2H7.8l7.6-7.6L14 6 4 16z"/></svg>Go back to home</a>';
     document.body.insertBefore(b, document.body.firstChild);
   }
 
